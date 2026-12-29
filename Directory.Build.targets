@@ -1,0 +1,7 @@
+<Project>
+  <!-- The WebView2 package also adds its WPF control, which conflicts with a Windows Forms project. -->
+  <Target Name="RemoveWpf" AfterTargets="ResolvePackageDependenciesForBuild;ResolveTargetingPackAssets" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup><Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" /></ItemGroup>
+  </Target>
+
+</Project>

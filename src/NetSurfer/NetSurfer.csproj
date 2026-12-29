@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Assets\netsurfer.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyTitle>NetSurfer Browser</AssemblyTitle>
+    <Description>NetSurfer Internet Browser</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- WFO1000 is about the Windows Forms designer, which this project doesn't use. -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+  </PropertyGroup>
+  <!-- "dotnet publish" makes one file that needs no .NET installation. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\*" LogicalName="asset.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Extensions\*" Exclude="$(LeaveOut)" LogicalName="ext.%(Filename)%(Extension)" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <ProjectReference Include="..\NetSurfer.Core\NetSurfer.Core.csproj" />
+    <InternalsVisibleTo Include="NetSurfer.Tests" />
+  </ItemGroup>
+</Project>

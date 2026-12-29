@@ -1,0 +1,20 @@
+CyberStar NetSurfer Browser <User Links for User>
+format=ndf4
+param=
+tag=
+
+nme=
+url=
+tip=
+nme=ICQ Message
+url=nic:icq.form.display
+tip=Send a message to an ICQ user
+nme=Free Email
+url=http://mail.netsurfer.gr/
+tip=Get you free, private, web-based account
+nme=Open Directory 
+url=http://dir.netsurfer.gr/
+tip=Open Directory
+nme=FreeTranslation.com
+url=http://www.freetranslation.com
+tip=The fastest, web-based translation

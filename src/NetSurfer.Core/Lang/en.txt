@@ -1,0 +1,595 @@
+// Netsurfer Language File v1.00.00
+// 
+// nsENG_US = &H409
+//
+// Special Characters
+//   \* is a vbCrLf
+//   \? is a space
+
+
+[frmBrowser]
+
+f0cboAddr_KeyPress1=Location
+f0cboAddr_KeyPress2=Executed internal command
+f0cboAddr_KeyPress3=Executed
+f0cboAddr_KeyPress4=>>Tell me
+f0cboAddr_KeyPress5=Tell me
+f0cboAddr_KeyPress6=>>Search
+f0cboAddr_KeyPress7=Whatever you type will be a NetSearcher query (to disable mode press backspace or select URL mode)
+f0cboAddr_KeyPress8=: ''Search mode activated''
+f0cboAddr_KeyPress9=Going to
+f0FileMenu=The NetEdit component was not found.\*Please run NetSurfer AutoUpdate.
+f0CyberStarMenu1=An unexpected error has occurred.\*
+f0CyberStarMenu2=was not found.
+f0HelpMenu1=The NetSurfer help file
+f0HelpMenu2=Local help is not available.\*Would you like to try the online help files?
+f0HelpMenu3=Online Help
+f0HelpMenu4=Register
+f0bookmarksIEMenu=An error occurred while attempting to load this\*IE Bookmark. It will not be navigated to.
+
+f0loadTBMenus1=Full Refresh
+f0loadTBMenus2=Reload this page from it's Server
+f0loadTBMenus3=Refresh if Expired
+f0loadTBMenus4=Reload this page from it's Server only if it has expired
+f0loadTBMenus5=More...
+f0loadTBMenus6=Instant print
+f0loadTBMenus7=Print this page now
+
+// loadMenus() Text
+f0mnuFile0=&File
+f0mnuFile1=&New Window
+f0mnuFile2=&Open
+f0mnuFile3=E&dit with NetEdit
+f0mnuFile4=&Save
+f0mnuFile5=Save &As...
+f0mnuFile6=Of&fline Surfing
+f0mnuFile7=&Print
+f0mnuFile8=Print Pre&view...
+f0mnuFile9=Page Set&up...
+f0mnuFile10=&Close
+f0mnuFile11=E&xit
+
+f0mnuEdit0=&Edit
+f0mnuEdit1=Cut
+f0mnuEdit2=Copy
+f0mnuEdit3=Paste
+f0mnuEdit4=Delete
+f0mnuEdit5=Select All
+f0mnuEdit6=Find in Page
+f0mnuEdit7=Find Next
+f0mnuEdit8=&Options...
+
+f0mnuView0=&View
+f0mnuView1=FullScreen
+f0mnuView2=Theater Mode
+f0mnuView3=Toolbars
+f0mnuView4=MenuBar
+f0mnuView5=&Navigation Toolbar
+f0mnuView6=NetSurfer Logo
+f0mnuView7=&Location Toolbar
+f0mnuView8=Lin&ks Toolbar
+f0mnuView9=&StatusBar
+f0mnuView10=WebInfo
+f0mnuView11=MiniBrowser
+f0mnuView12=Customize Toolbar...
+f0mnuView13=Customize Links...
+f0mnuView14=Web Info
+f0mnuView15=BookMarks
+f0mnuView16=History
+f0mnuView17=Instructions
+f0mnuView18=Compare
+
+f0mnuView19=&Translate Page
+f0mnuView20=from English
+f0mnuView21=to Greek
+f0mnuView22=to French
+f0mnuView23=to German
+f0mnuView24=to Italian
+f0mnuView25=to Spanish
+f0mnuView26=to Portuguese
+f0mnuView27=from Greek
+f0mnuView28=to English
+f0mnuView29=from French
+f0mnuView30=from German
+f0mnuView31=from Italian
+f0mnuView32=from Spanish
+f0mnuView33=from Portuguese
+f0mnuView34=&History
+f0mnuView35=Last Surfing's &Info
+f0mnuView36=Page &Source
+f0mnuView37=Page &Properties
+f0mnuView38=&Fonts
+f0mnuView39=Size
+f0mnuView40=Largest
+f0mnuView41=Larger
+f0mnuView42=Medium
+f0mnuView43=Smaller
+f0mnuView44=Smallest
+f0mnuView45=Select
+
+f0mnuGoNet0=&GoNet
+f0mnuGoNet1=Back
+f0mnuGoNet2=Forward
+f0mnuGoNet3=Stop
+f0mnuGoNet4=Home
+f0mnuGoNet5=Featured sites
+f0mnuGoNet6=Shopping
+f0mnuGoNet7=Shopping online @ NetSurfer CyberStore: Books, music, movies, games and electronics all in one place!
+f0mnuGoNet8=Free Email
+f0mnuGoNet9=Get your free,  private, personal email account
+f0mnuGoNet10=Forums/Chatrooms
+f0mnuGoNet11=NetSurfer's Community: Talk about every subject, with people arround the world
+f0mnuGoNet12=Recent Pages
+
+f0mnuBmk0=&Bookmarks
+f0mnuBmk1=Add to Bookmarks
+f0mnuBmk2=Edit Bookmarks...
+f0mnuBmk3=Add to Links
+f0mnuBmk4=Internet Explorer Favorites
+f0mnuBmk5=Netscape Navigator Bookmarks
+f0mnuBmk6=NetSurfer Bookmarks
+
+f0mnuCyber0=&CyberStar
+f0mnuCyber1=AutoUpdate
+f0mnuCyber2=Installed
+f0mnuCyber3=Open windows
+f0mnuCyber4=Minimize All
+f0mnuCyber5=Exit All
+
+f0mnuHelp0=&Help
+f0mnuHelp1=&Contents
+f0mnuHelp2=&Release Notes
+f0mnuHelp3=&Online Help
+f0mnuHelp4=&Product Info and Support
+f0mnuHelp5=&Free Registration!
+f0mnuHelp6=Report a Bug...
+f0mnuHelp7=&About
+f0mnuHelp8=About &NetSurfer
+f0mnuHelp9=About NS&Library
+
+f0get5recent1=Back to
+f0get5recent2=Navigate Back
+f0get5recent3=Forward to
+f0get5recent4=Navigate Forward
+f0bmkadd=untitled
+f0lnkAdd=This URL cannot be added to the Links bar.
+f0web1_BeforeNav=Entering secure server...
+f0web1_DlComplete=>>Secure<<
+f0regMsgs=Couldn't register messages
+f0nicActivate1=Internal translation commands not ready
+f0nicActivate2=Add the current page to NetSurfer bookmarks?
+f0nicActivate3=The following application will be executed
+f0nicActivate4=\*Continue?
+f0nicActivate5=An error occurred while processing the\*NetSurfer Internal Commands. They will\*not be processed.
+f0recentLoad=(Empty)
+f0initRebar1=Browse
+f0initRebar2=Opens a file - local or on the net
+f0initRebar3=GoNet
+f0initRebar4=Go Netsurfing!
+f0initRebar5=Normal
+f0initRebar6=Return to Normal screen
+f0Web1_TitleChng1=#(info:Alternative Location, see title)
+f0Web1_TitleChng2=:  --=Search Engine=--\?
+f0Web1_TitleChng3=:  ''Hey, THis iS My --=Home Page=-- Welcome!''\?
+f0Web1_WndClosing=Are you sure you want to close the current window?
+f0miniSurfer_Drag=Click 'X' if you want to hide MiniBrowser!
+
+f0loadMini1=Navigate Back
+f0loadMini2=Navigate Forward
+f0loadMini3=Stop navigation
+f0loadMini4=Refresh
+f0loadMini5=Refresh page
+f0loadMini6=Address
+f0loadMini7=Choose a web address
+f0loadMini8=Help
+f0loadMini9=Hide MiniBrowser
+f0mnuHistory1=History is not available in Theater mode.
+f0mnuHistory2=NetSurfer History File
+f0mnuHistory3=An error has occurred while creating the History file.\*User History is not available right now.
+f0busy=Going To
+f0notBusy=Location
+f0WebInfoCbo_Clk=Bookmarks for
+f0WebinfoLbl_MouseMove=(Click to Refresh)
+f0closeWIBut=Close
+
+f0statusUpd1=None
+f0statusUpd2=Resolving Host
+f0statusUpd3=Host Resolved
+f0statusUpd4=Target found. Downloading...
+f0statusUpd5=Requesting
+f0statusUpd6=Request Sent
+f0statusUpd7=Receiving Response
+f0statusUpd8=Response Received
+f0statusUpd9=Disconnecting
+f0statusUpd10=Disconected
+f0statusUpd11=Error
+
+f0loadWebInfo=<Start page>
+f0miniSurfer_Clk1=Enter the requested Url below
+f0miniSurfer_Clk2=Help file not found.
+f0miniSurfer_Clk3=Page in Page (or MiniSurfer)
+f0showHeadlines1=\?Computer Online\?
+f0showHeadlines2=\?Computer Offline\?
+f0showHeadlines3=\?- Working offline=
+f0loadClips1=Couldn't load Download Bitmap.
+f0loadClips2=Couldn't load NetSurfer logo.
+f0loadClips3=Couldn't load Status bitmap.
+f0web1_GenErr1=execute this command.
+f0web1_GenErr2=navigate to this url.
+f0web1_GenErr3=A WebBrowser error occurred while attempting to\*
+f0web1_GenErr4=\*\*You should be able to continue normally.
+f0Status1_PanelClk=An error has occurred while attempting to\*activate your default email program.
+f0webCommand=This action is cannot be executed at this time.\*Please try again later.
+f0initLibrary=The NetSurfer Library is not properly registered.\*Please uninstall and reinstall NetSurfer Browser.
+end=1
+
+
+[frmBmkEdit]
+
+f2bmkMenu_ItemHilight=\?(Disabled)
+f2Form_Load1=Choose a Bookmark to Edit
+f2mnuFile0=&File
+f2mnuFile1=&Open...
+f2mnuFile2=&Import...
+f2mnuFile3=Save &As...
+f2mnuFile4=Save &Encrypted As...
+f2mnuFile5=Save As &HTML...
+f2mnuFile6=&Print...
+f2mnuFile7=&Close
+
+f2mnuEdit0=&Edit
+f2mnuEdit1=&Undo
+f2mnuEdit2=&Redo
+f2mnuEdit3=Cut
+f2mnuEdit4=Copy
+f2mnuEdit5=Paste
+f2mnuEdit6=Delete
+f2mnuEdit7=Select All
+f2mnuEdit8=Find
+f2mnuEdit9=Find Again
+f2mnuEdit10=View Comments
+
+f2mnuItem0=&Item
+f2mnuItem1=Properties
+f2mnuItem2=Activate Bookmark
+f2mnuItem3=Open Folder
+f2mnuItem4=Close Folder
+f2mnuItem5=Insert Bookmark
+f2mnuItem6=Insert Folder
+f2mnuItem7=Insert Separator
+
+f2bmkFileMenu1=There are no bookmarks in this this file.\*The previous Bookmarks file will be reloaded.
+f2bmkFileMenu2=There are no bookmarks in this this file.\*None were imported.
+f2bmkFileMenu3=Save As
+f2bmkFileMenu4=Open
+f2bmkFileMenu5=Import
+
+f2bmkItemMenu=There is no url attached to that bookmark.\*It cannot be activated.
+f2getCMDOpen=Choose a Bookmark File to
+f2getCMDSave1=Save to
+f2getCMDSave2=Your Bookmark file will be saved with the default extension\*for NetSurfer
+f2bmkAskDefault=Use this Bookmark file as your\*Default Bookmark file?
+f2bmkInsert=Add a named Separator?
+f2bmkProperties=Properties for
+f2bmkError=An error occurred while attempting to update\*your Bookmarks. They will not be updated.
+f2tvShowLink=(separator)
+f2tvFind1=The search string was not found.
+f2tvFind2=\*You can try searching in All directions.
+f2tvFind3=The specified region has been searched.
+f2bmkBadFile=The file you chose was not a valid NetSurfer Bookmarks file.\*\*Please try again.
+
+// Bmk Menu Status Captions
+f2MenuHelp1=Select a NetSurfer Bookmark file to open
+f2MenuHelp2=Select a Netsurfer Bookmark file to merge with the present one
+f2MenuHelp3=Save this Bookmark file under a different name
+f2MenuHelp4=Save this Bookmark file Encrypted under a different name
+f2MenuHelp5=Save this Bookmark file as a HTML file
+f2MenuHelp6=Print out the Bookmark list
+f2MenuHelp7=Close the Bookmark Editor
+f2MenuHelp8=Undo the last Edit
+f2MenuHelp9=Redo the last Edit
+f2MenuHelp10=Cut the selected Bookmark(s) and place them on the Clipboard
+f2MenuHelp11=Copy the selected Bookmark(s) to the Clipboard
+f2MenuHelp12=Paste the contents of the Bookmark buffer at the cursor position
+f2MenuHelp13=Delete the selected Bookmark(s)
+f2MenuHelp14=Select all Bookmarks
+f2MenuHelp15=Search the Bookmarks for a string of text
+f2MenuHelp16=Find the next Search string
+f2MenuHelp17=Display the Bookmark's Properties for Editing
+f2MenuHelp18=Go to the Bookmarked Web Site
+f2MenuHelp19=Expand the Bookmark Folder
+f2MenuHelp20=Collapse the Bookmark Folder
+f2MenuHelp21=Insert a Bookmark at the cursor location
+f2MenuHelp22=Insert a Folder at the cursor location
+f2MenuHelp23=Insert a Separator at the cursor location
+f2MenuHelp24=Show or hide the Comments panel
+end=1
+
+
+[frmProp]
+
+f3TabStrip1.Tabs(1)=General
+f3Label1(0)=Title
+f3Label1(1)=URL
+f3Label1(2)=Comments
+f3Cmd(0)=&OK
+f3Cmd(1)=&Cancel
+f3Cmd(2)=&Help
+f3pMenu(0)=Cut
+f3pMenu(1)=Copy
+f3pMenu(2)=Paste
+f3pMenu(3)=Delete
+f3checkData1=You must provide a\?
+f3checkData2=\?and a\?
+f3checkData3=Please try again.
+end=1
+
+
+[frmBmkFind]
+
+f4Label1(0)=Find What
+f4Label1(1)=Direction
+f4Frame1=Search
+f4Option1(0)=Search Names
+f4Option1(1)=Search All Data
+f4Check1(0)=Find Whole Word Only
+f4Check1(1)=Match Case
+f4Cmd(0)=Find &Next
+f4Cmd(1)=&Cancel
+f4Form_Load1=NetSurfer Bookmark Find
+f4Form_Load2=All
+f4Form_Load3=Down
+f4Form_Load4=Up
+end=1
+
+
+[frmTBar]
+
+f5Frame1=Appearance
+f5Option1(0)=Show Toolbar Text
+f5Option1(1)=Show Toolbar Icons
+f5Option1(2)=Show Text and Icons
+f5Check1(0)=Show Toolbar ToolTips
+f5Check1(1)=Use Equal Button Width
+f5Cmd(0)=&OK
+f5Cmd(1)=&Reset
+f5Cmd(2)=&Cancel
+f5Cmd(3)=&Help
+f5LoadEditor=<separator>
+end=1
+
+
+[frmLinks]
+
+f7Label1(0)=Select a Link
+f7Label1(1)=Link Name
+f7Label1(2)=Link URL
+f7Label1(3)=Link Tooltip
+f7Label1(4)=Link Bar Position
+f7Label1(5)=of
+f7Frame1=Edit/Add
+f7Check1=Save as Encrypted file
+f7cmdEdit(0)=&Edit
+f7cmdEdit(1)=&Delete
+f7cmdEdit(2)=&Add New
+f7cmdEdit(3)=&Load File...
+f7cmdEdit(4)=&Save As...
+f7cmdInfo(0)=&Update
+f7cmdInfo(1)=Ca&ncel
+f7Cmd(0)=&OK
+f7Cmd(1)=&Cancel
+end=1
+
+
+[frmOpen]
+
+f9Label1=Fill in the Location where you want to go and NetSurfer will find it. If you just want to open a local file, fill in the address or press the Browse button below. Use the Preview button to preview local, easy to load pages.
+f9Cmd(0)=&GoNet!
+f9Cmd(1)=&Browse...
+f9Cmd(2)=&Preview >>
+f9Cmd(3)=&Cancel
+f9Cmd(4)=&Preview <<
+f9getFile1=Choose a Location
+end=1
+
+
+[frmOptions]
+
+fbTabStrip1.Tabs(1)=General
+fbTabStrip1.Tabs(2)=Appearance
+fbTabStrip1.Tabs(3)=Settings
+fbTabStrip1.Tabs(4)=Advanced
+fbCmd(0)=&OK
+fbCmd(1)=&Cancel
+fbCmd(2)=&Apply
+fbfrInfo=Info
+
+// General Frame
+fbgFrame(0)=Home Page
+fbgFrame(1)=History
+fbgLabel(0)=Address
+fbgLabel(1)=Use
+fbgLabel(2)=NetSurfer starts with
+fbgLabel(3)=days
+fbgLabel(4)=Click this button to show the Microsoft Internet Explorer Options dialog box.
+fbgOption(0)=Home Page
+fbgOption(1)=Last page visited
+fbgOption(2)=Blank page
+fbgOption(3)=Don't keep my History
+fbgOption(4)=Keep my History for
+fbgCmd(0)=Current
+fbgCmd(1)=NS Online
+fbgCmd(2)=NS Offline
+fbgCmd(3)=Clear History Now
+fbgCmd(4)=Options...
+
+// Appearance Frame
+fbapFrame(0)=Language
+fbapFrame(1)=Animations
+fbapFrame(2)=Skins
+fbapCheck(0)=Use NS Animated logo
+fbapCheck(1)=Use Animated progress indicator
+fbapCheck(2)=Use background image
+fbapOption(5)=Display 'NotBusy' animation
+fbapOption(6)=Display 'Downloading' animation
+fbapOption(7)=Preselected grey NS marble
+fbapOption(8)=Preselected blue-sea NS marble
+fbapCmd=&Browse...
+
+// Settings Frame
+fbsetCmd=Reset all User prompts
+
+// Advanced Frame
+fbaFrame(0)=Netscape Bookmarks
+fbaFrame(1)=Startup Programs
+fbaFrame(2)=Auto Shutdown
+fbaCheck(0)=Load Netscape bookmarks on startup
+fbaCheck(1)=Run these programs (3 maximium) when NetSurfer starts
+fbaCheck(2)=Close these programs when NetSurfer closes
+fbaCheck(3)=Enabled at startup
+fbaLabel(0)=Path
+fbaLabel(1)=Time (hh:mm)
+fbaOption(0)=Terminate NetSurfer only
+fbaOption(1)=Terminate NetSurfer and shut down Windows
+fbaCmd(0)=Browse...
+fbaCmd(1)=Add...
+fbaCmd(2)=Remove
+
+// Code Text
+fbDefCap1=Make NetSurfer the default internet browser NOW!!!
+fbDefCap2=NetSurfer is the default internet browser
+fbCmd_Click1=Are you sure you want to make
+fbCmd_Click2=\*the default browser?
+fbCmd_Click3=An error has occurred while attempting to make\*NetSurfer the default browser.
+fbsetCmd_Click=Are you sure you want to reset all User prompts?
+fbForm_Load=Options for
+fbTabStrp1_Clk1=On this page you can adjust the Browser's Home Page and History settings.\*\*You can also set options specific to Microsoft Internet Explorer.
+fbTabStrp1_Clk2=On this page you can set the language for the
+fbTabStrp1_Clk3=environment and Options related to
+fbTabStrp1_Clk4=Animations.\*\*Choose one of the languages available or choose Other to manually change the entire
+fbTabStrp1_Clk5=environment.
+fbTabStrp1_Clk6=This page allows you to set various Browser related options.
+fbTabStrp1_Clk7=On this page you can set options related to Netsurfer Security.
+fbTabStrp1_Clk8=Here you can set options related to Netscape Bookmarks, Startup Programs and the automatic Shutdown of
+fbTabStrp1_Clk9=.\*\*You can specify up to three other applications that will start when
+fbTabStrp1_Clk10=starts. You also have the option of closing them when Netsurfer closes.
+fbTabStrp1_Clk11=No Info available.
+fbgCmd_Click1=The current page is an invalid Home Page\*You cannot select it.
+fbgCmd_Click2=Are you sure you want to clear your\*NetSurfer History?
+fbcheckValues1=You must provide a value for History 'Days to Keep'.
+fbcheckValues2=Choosing 0 for 'Days to Keep' is the same as\*choosing 'Don't keep my History. Do you want\*to change the zero?
+fbcheckValues3=The specified Netscape bookmarks file does\*not exist. Please choose another.
+fbgetNscpPath1=Choose a Netscape Bookmark file
+fbgetNscpPath2=Choose a Program to Add
+fbappAdd=You can only add 3 programs to the list.\*Please remove at least one before you\*attempt to Add another.
+fbapCmd_Click=Choose a Language File
+
+// settingsLoad() text
+fbsl1=Enable NetSurfer AutoUpdate
+fbsl2=Enable AutoSelect
+fbsl3=Enable Headlines
+fbsl4=Always use flat scroll bars
+fbsl5=[Browsing]
+fbsl6=Allow PopUp Windows
+fbsl7=Don't display frames
+fbsl8=Do not perform any client pull operations
+fbsl9=Disable Java
+fbsl10=Do not run any scripts
+fbsl11=Do not execute any script when loading pages
+fbsl12=Do not run ActiveX controls
+fbsl13=Do not download ActiveX controls
+fbsl14=Enable AutoComplete for web page Forms
+fbsl15=Display a web site's Favorite Icon
+fbsl16=[Multimedia]
+fbsl17=Play sounds in web pages
+fbsl18=Play videos in web pages
+fbsl19=Show pictures
+end=1
+
+
+[frmICQ]
+
+fcFrame1(0)=From
+fcFrame1(1)=To
+fcLabel1(0)=Nick
+fcLabel1(1)=Email
+fcLabel1(2)=ICQ#
+fcLabel1(3)=Enter Message
+fcLabel1(4)=Chars
+fcLabel1(5)=Subject
+fcCmd(0)=&Send
+fcCmd(1)=&Cancel
+fcCmd_Click=Please supply the recipient's ICQ number.
+fcwebICQ_DldComplete1=Your message has been sent.
+fcwebICQ_DldComplete2=Your message was unable to be delivered.\*Please try again later.
+fcwebICQ_NavErr=An error has occurred while attempting to send\*your ICQ message. It will not be sent.
+end=1
+
+
+[Msgs]
+
+// Module1 Msgs
+msgetResFile=An unexpected error has occurred. The\*following file was not found:\*\*
+msbadErr1=Too many errors, quitting application.\*Please contact
+msbadErr2=An unexpected error has occurred.\*\*The error number is
+msbadErr3=The string describing this error is:\*
+msbadErr4=The error occurred in Module h
+msbadErr5=Please contact
+msbadErr6=. Resuming\*program execution may have unpredictable results.\*Do you want to attempt to continue?
+msbadErr7=In light of this error, do you still\*want to save your Settings?
+mslnkbadfile1=Your default Link file is invalid.\*Please load another from the\*Customize Links dialog box.
+mslnkbadfile2=The file you chose was not a valid\*NetSurfer Links file.\*\*Please try again.
+mslnkGetCMDSave1=Save to Link File As...
+mslnkGetCMDSave2=Your Links file will be saved with the default extension\*for NetSurfer
+mslnkSave=You don't have a Link file loaded. Would you\*like to save this Link in a Link file?
+mslnkaskdefault=Use this Link file as your\*Default Link file?
+msgetSettings1=was not properly installed.\*\*Please rerun
+msgetSettings2=setup.
+mslnkError=An error occurred while attempting to Customize\*your Links. They will not be updated.
+msbmkSaveDHTML1=There are no NetSurfer Bookmarks.\*A Bookmark file will not be made.
+msbmkSaveDHTML2=An error occurred while converting the NetSurfer\*Bookmarks. They will not be displayed.
+msshowIEOptions=The action was unable to be completed because\*the following file was not found:\*\*
+msfnr=Feature not available. You may have an outdated\*version of Netsurfer. Please run AutoUpdate.
+mscheckAutoUpd1=has determined that it is time to run
+mscheckAutoUpd2=.\*\*Click Yes to run
+mscheckAutoUpd3=or No to disable Update checking\*for another 30 days.
+mscheckAutoUpd4=Would you like
+mscheckAutoUpd5=to run it's
+mscheckAutoUpd6=feature?
+mscheckAutoUpd7=An error has occurred. The
+mscheckAutoUpd8=program cannot be found.\*Please reinstall Netsurfer or visit
+msgBmpError=Couldn't load Background Bitmap.
+
+// mGeneral loadToolButtons()
+mstb1=Back
+mstb2=Navigate Back
+mstb3=Forward
+mstb4=Navigate Forward
+mstb5=Stop
+mstb6=Stop navigation
+mstb7=Reload
+mstb8=Reload this page
+mstb9=Home
+mstb10=Go to your HomePage
+mstb11=Search
+mstb12=Search the Web
+mstb13=Print
+mstb14=Print this page
+mstb15=FullScreen
+mstb16=Go to FullScreen
+mstb17=History
+mstb18=View your History
+mstb19=Translate!
+mstb20=Translate this page
+mstb21=MiniBrowser
+mstb22=Show/hide MiniBrowser
+mstb23=WebInfo
+mstb24=Show/hide WebInfo
+
+// cBmrks Msgs
+msnsLoadBookmarks=An Error occurred while attempting to load the NetSurfer\*Bookmarks. They will not be loaded.
+msnnLoadBookmarks=An Error occurred while attempting to load the Netscape\*Navigator Bookmarks. They will not be loaded.\*\*You can manually search for the Netscape bookmark file\*on the Advanced page of the NetSurfer Options dialog.
+msnnCheckFile1=In order for this program to be able to read\*your Netscape bookmarks file, a reformatted\*copy has been saved in the NetSurfer folder.\*\*
+msnnCheckFile2=This reformatting will occur every time this\*file is loaded to ensure you are using the\*latest version of your Netscape Bookmarks.\*\*As a result of this reformatting, your Netscape\*bookmarks may not display properly.
+msnnCheckFile3=Your Netscape bookmarks file is not in a format that\*is directly readable by this program.\*\*An error has occurred while attempting to convert\*it to a readable format. As a result, your\*Netscape bookmarks may not display correctly.\*\*Your original Netscape bookmark file was not changed.
+end=1

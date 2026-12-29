@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/NetSurfer.Core/NetSurfer.Core.csproj" />
+  <Project Path="src/NetSurfer/NetSurfer.csproj" />
+  <Project Path="tests/NetSurfer.Tests/NetSurfer.Tests.csproj" />
+</Solution>

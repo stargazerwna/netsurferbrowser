@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" data-l="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetSurfer 4</title>
+<meta name="description" content="NetSurfer is back: the Greek browser of 1999, rebuilt on Chromium. Free for Windows 10 and 11, in English and Greek.">
+<meta property="og:title" content="NetSurfer 4">
+<meta property="og:description" content="The Greek browser of 1999, rebuilt on Chromium. Free for Windows 10 and 11.">
+<meta property="og:image" content="https://netsurferbrowser.com/4/dark-en.webp">
+<meta property="og:url" content="https://netsurferbrowser.com/4/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@netsurfer2000">
+<link rel="icon" href="logo.webp">
+<style>
+:root { color-scheme: dark; --bg: #040b24; --deep: #020617; --ink: #f2f6ff; --dim: #b4c3e0; --cyan: #1ceaff; --blue: #1f5cff; --line: #24407e; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 "Segoe UI", system-ui, sans-serif; overflow-x: clip; }
+html[data-l=en] [lang=el], html[data-l=el] [lang=en] { display: none; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--cyan); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+h1, h2, h3, p, ul { margin: 0; }
+h1 { font-size: clamp(38px, 5vw, 60px); line-height: 1.05; letter-spacing: -.02em; font-weight: 800; }
+h2 { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.1; letter-spacing: -.01em; }
+h3 { font-size: 20px; line-height: 1.3; margin-bottom: 6px; }
+.band { padding: clamp(40px, 6vw, 88px) max(5vw, 16px); }
+.in { max-width: 1240px; margin: 0 auto; }
+.dim { color: var(--dim); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px max(5vw, 16px); max-width: calc(1240px + 10vw); margin: 0 auto; }
+header a { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; text-decoration: none; }
+button { font: inherit; cursor: pointer; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 8px 16px; }
+button:hover { border-color: var(--cyan); }
+.top { background: radial-gradient(90% 90% at 85% 45%, #12309a 0, #0a1c5c 40%, transparent 75%), var(--deep); }
+.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center; padding-top: 28px; max-width: calc(1240px + 10vw); }
+.hero p { margin-top: 18px; font-size: 19px; max-width: 34em; }
+.get { display: inline-block; margin-top: 28px; padding: 15px 28px; border-radius: 10px; background: var(--cyan); color: #02122e; font-size: 19px; font-weight: 700; text-decoration: none; }
+.get:hover { background: #8af4ff; }
+.hero small { display: block; margin-top: 12px; font-size: 15px; color: var(--dim); }
+.pair { position: relative; padding: 0 0 23% 14%; margin-right: calc(-1 * min(5vw, 60px)); }
+.pair img { border-radius: 10px; box-shadow: 0 24px 60px #000a; }
+.pair .old { position: absolute; left: 0; bottom: 0; width: 58%; border-radius: 3px; }
+.look { background: var(--ink); color: #0a1c5c; }
+.look .dim { color: #42527a; }
+.look button { border-color: #a9b7d8; color: inherit; display: flex; align-items: center; gap: 10px; }
+.look button::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--c); border: 1px solid #0005; }
+.look button[aria-pressed=true] { background: #0a1c5c; border-color: #0a1c5c; color: #fff; }
+.picks { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0; }
+#shot { width: 100%; aspect-ratio: 1580 / 988; border-radius: 10px; box-shadow: 0 18px 50px #0a1c5c55; }
+.list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 34px 48px; margin-top: 36px; }
+.story { background: linear-gradient(100deg, #0b2fb5, #0b6fd8); }
+.story .in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px 56px; align-items: center; }
+.year { font-size: clamp(84px, 15vw, 200px); line-height: .9; font-weight: 800; letter-spacing: -.04em; }
+.story p { font-size: 19px; margin-top: 14px; max-width: 34em; }
+.facts { padding-left: 20px; margin-top: 20px; max-width: 46em; } .facts li { margin: 10px 0; }
+.chat { background: #3a45c9; } .chat .in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 48px; } .chat p { margin-top: 12px; font-size: 19px; max-width: 34em; } .chat p a { color: #fff; font-weight: 600; } .chat .get { margin: 0; background: #fff; color: #1c2480; } .chat .get:hover { background: #dfe3ff; }
+.ext { background: var(--deep); } .ext .list img { width: 56px; height: 56px; margin-bottom: 16px; }
+footer { background: var(--deep); padding: 28px max(5vw, 16px); font-size: 15px; }
+footer .in { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+footer a, .love { padding: 6px 0; } .love { margin-left: auto; } .love [aria-hidden] { color: #ff5c7a; }
+@media (max-width: 900px) { .love { margin-left: 0; } }
+@media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 36px; } .pair { margin-right: 0; } .story .in { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <header>
+    <a href="https://netsurferbrowser.com/"><img src="logo.webp" alt="" width="40" height="40">NetSurfer Browser</a>
+    <button id="lang" type="button"><span lang="en"><span lang="el-GR">Ελληνικά</span></span><span lang="el">English</span></button>
+  </header>
+  <main class="band hero" style="margin:0 auto">
+    <div>
+      <h1><span lang="en">NetSurfer is back</span><span lang="el">Ο NetSurfer επέστρεψε</span></h1>
+      <p class="dim"><span lang="en">The Greek browser that first appeared in 1999, rebuilt on Chromium. With a new look, and with the one you remember.</span><span lang="el">Ο ελληνικός browser που εμφανίστηκε πρώτη φορά το 1999, ξαναφτιαγμένος με μηχανή Chromium. Με νέα εμφάνιση, αλλά και με εκείνη που θυμάστε.</span></p>
+      <a class="get" href="https://netsurferbrowser.com/browser/download/netsurfer4setup.exe"><span lang="en">Download NetSurfer 4</span><span lang="el">Κατεβάστε τον NetSurfer 4</span></a>
+      <small><span lang="en">Free. Version <span class="ver">4.3.2</span>, 52 MB, for Windows 10 and 11 (64-bit)</span><span lang="el">Δωρεάν. Έκδοση <span class="ver">4.3.2</span>, 52 MB, για Windows 10 και 11 (64-bit)</span></small>
+    </div>
+    <div class="pair">
+      <img lang="en" src="dark-en.webp" width="1580" height="988" alt="NetSurfer 4 with its dark theme">
+      <img lang="el" src="dark-el.webp" width="1580" height="988" alt="Ο NetSurfer 4 με το σκούρο θέμα">
+      <img lang="en" class="old" src="retro-en.webp" width="1580" height="988" alt="NetSurfer 4 with the classic grey marble look">
+      <img lang="el" class="old" src="retro-el.webp" width="1580" height="988" alt="Ο NetSurfer 4 με την κλασική εμφάνιση, το γκρι μάρμαρο">
+    </div>
+  </main>
+</div>
+
+<section class="band look"><div class="in">
+  <h2><span lang="en">Choose how it looks</span><span lang="el">Διαλέξτε πώς θα δείχνει</span></h2>
+  <p class="dim" style="margin-top:12px"><span lang="en">Try a few of the themes here. The marble ones bring back the old NetSurfer.</span><span lang="el">Δοκιμάστε εδώ μερικά από τα θέματα. Τα μαρμάρινα φέρνουν πίσω τον παλιό NetSurfer.</span></p>
+  <div class="picks" id="picks">
+    <button type="button" data-s="aegean" style="--c:#0d5c8c" aria-pressed="true">Aegean</button>
+    <button type="button" data-s="sunset" style="--c:#ff9b5e" aria-pressed="false">Sunset</button>
+    <button type="button" data-s="olive" style="--c:#5d6b1f" aria-pressed="false">Olive</button>
+    <button type="button" data-s="dark" style="--c:#10151f" aria-pressed="false">NetSurfer Dark</button>
+    <button type="button" data-s="retro" style="--c:#b5b5b5" aria-pressed="false">Grey NS marble</button>
+    <button type="button" data-s="blue" style="--c:#9cc3dc" aria-pressed="false">Blue-sea NS marble</button>
+  </div>
+  <img id="shot" src="aegean.webp" width="1580" height="988" alt="NetSurfer 4, Aegean">
+</div></section>
+
+<section class="band"><div class="in">
+  <h2><span lang="en">What it can do</span><span lang="el">Τι μπορεί να κάνει</span></h2>
+  <div class="list">
+    <div><h3><span lang="en">Today’s web</span><span lang="el">Το σημερινό web</span></h3><p class="dim"><span lang="en">Pages open with Chromium, the engine behind most browsers, in place of Internet Explorer.</span><span lang="el">Οι σελίδες ανοίγουν με το Chromium, τη μηχανή των περισσότερων browser, αντί για τον Internet Explorer.</span></p></div>
+    <div><h3><span lang="en">Chrome extensions</span><span lang="el">Επεκτάσεις του Chrome</span></h3><p class="dim"><span lang="en">Add extensions made for Chrome. Three are already inside, and you can turn off or remove any of them.</span><span lang="el">Προσθέστε επεκτάσεις φτιαγμένες για τον Chrome. Τρεις υπάρχουν ήδη μέσα και μπορείτε να τις απενεργοποιήσετε ή να τις αφαιρέσετε.</span></p></div>
+    <div><h3><span lang="en">Tab groups</span><span lang="el">Ομάδες καρτελών</span></h3><p class="dim"><span lang="en">Put tabs together under a name and a colour, and collapse the ones you don’t need now. Groups come back after a restart.</span><span lang="el">Βάλτε καρτέλες μαζί, με όνομα και χρώμα, και συμπτύξτε όσες δεν χρειάζεστε τώρα. Οι ομάδες επιστρέφουν μετά από επανεκκίνηση.</span></p></div>
+    <div><h3><span lang="en">Vertical tabs</span><span lang="el">Κάθετες καρτέλες</span></h3><p class="dim"><span lang="en">Prefer a list? Show your tabs and groups at the left side of the window.</span><span lang="el">Προτιμάτε λίστα; Δείτε τις καρτέλες και τις ομάδες στα αριστερά του παραθύρου.</span></p></div>
+    <div><h3><span lang="en">Side panel</span><span lang="el">Πλαϊνό πλαίσιο</span></h3><p class="dim"><span lang="en">Keep bookmarks, history, downloads or a second page open next to the one you read.</span><span lang="el">Κρατήστε σελιδοδείκτες, ιστορικό, λήψεις ή μια δεύτερη σελίδα δίπλα σε αυτή που διαβάζετε.</span></p></div>
+    <div><h3><span lang="en">One box for everything</span><span lang="el">Ένα πλαίσιο για όλα</span></h3><p class="dim"><span lang="en">Type an address or a search. Searches go to Startpage, or to the engine you choose.</span><span lang="el">Γράψτε διεύθυνση ή αναζήτηση. Οι αναζητήσεις πάνε στο Startpage ή στη μηχανή που θα διαλέξετε.</span></p></div>
+    <div><h3><span lang="en">Fewer annoyances</span><span lang="el">Λιγότερες ενοχλήσεις</span></h3><p class="dim"><span lang="en">Popup blocking, tracking prevention and private windows are built in.</span><span lang="el">Έχει φραγή αναδυόμενων παραθύρων, προστασία από παρακολούθηση και ιδιωτικά παράθυρα.</span></p></div>
+    <div><h3><span lang="en">Your default browser</span><span lang="el">Ο προεπιλεγμένος browser σας</span></h3><p class="dim"><span lang="en">A button in the options takes you to the right page of Windows Settings, so that links open in NetSurfer.</span><span lang="el">Ένα κουμπί στις επιλογές σας πάει στη σωστή σελίδα των Ρυθμίσεων των Windows, ώστε οι σύνδεσμοι να ανοίγουν στον NetSurfer.</span></p></div>
+    <div><h3><span lang="en">English and Greek</span><span lang="el">Ελληνικά και αγγλικά</span></h3><p class="dim"><span lang="en">Change the language in the options. NetSurfer also tells you when a new version is out.</span><span lang="el">Αλλάζετε γλώσσα από τις επιλογές. Ο NetSurfer σας ειδοποιεί κι όταν βγει νέα έκδοση.</span></p></div>
+  </div>
+</div></section>
+
+<section class="band ext" id="extensions"><div class="in">
+  <h2><span lang="en">Three extensions included</span><span lang="el">Με τρεις επεκτάσεις μέσα</span></h2>
+  <p class="dim" style="margin-top:12px"><span lang="en">They are there from the first start, with nothing to add yourself.</span><span lang="el">Είναι εκεί από την πρώτη εκκίνηση, χωρίς να προσθέσετε τίποτα.</span></p>
+  <div class="list">
+    <div><img src="ext/cipherseal.png" alt="" width="128" height="128"><h3>NetSurfer CipherSeal</h3><p class="dim"><span lang="en">A vault for your OpenPGP keys. Encrypt, decrypt, sign and verify messages in the side panel. The keys stay encrypted on your computer.</span><span lang="el">Θησαυροφυλάκιο για τα κλειδιά OpenPGP. Κρυπτογραφήστε, αποκρυπτογραφήστε, υπογράψτε και επαληθεύστε μηνύματα στο πλαϊνό πλαίσιο. Τα κλειδιά μένουν κρυπτογραφημένα στον υπολογιστή σας.</span></p></div>
+    <div><img src="ext/bookmarks.png" alt="" width="128" height="128"><h3>NetSurfer Bookmarks</h3><p class="dim"><span lang="en">Your bookmarks online, with an account at <a href="https://bookmarks.netsurferbrowser.com/">bookmarks.netsurferbrowser.com</a>. If you turn sync on, they stay the same as the ones in the browser.</span><span lang="el">Οι σελιδοδείκτες σας online, με λογαριασμό στο <a href="https://bookmarks.netsurferbrowser.com/">bookmarks.netsurferbrowser.com</a>. Αν ενεργοποιήσετε τον συγχρονισμό, μένουν ίδιοι με αυτούς του browser.</span></p></div>
+    <div><img src="ext/litewarden.png" alt="" width="128" height="128"><h3>Litewarden</h3><p class="dim"><span lang="en">A password manager for your own Vaultwarden server, or for Bitwarden. It fills in logins and 2FA codes. <a href="https://github.com/Concept211/Litewarden">Litewarden</a> is an independent open-source project, still in beta.</span><span lang="el">Διαχειριστής κωδικών για τον δικό σας διακομιστή Vaultwarden ή για το Bitwarden. Συμπληρώνει στοιχεία σύνδεσης και κωδικούς 2FA. Το <a href="https://github.com/Concept211/Litewarden">Litewarden</a> είναι ανεξάρτητο έργο ανοιχτού κώδικα, ακόμα σε beta.</span></p></div>
+  </div>
+</div></section>
+
+<section class="band story"><div class="in">
+  <div class="year">1999</div>
+  <div>
+    <h2><span lang="en">A Greek browser from the early web</span><span lang="el">Ένας ελληνικός browser από τα πρώτα χρόνια του web</span></h2>
+    <p><span lang="en">NetSurfer began in 1999 and reached version 3 in the early 2000s. In 2026 it was rebuilt from the start, with its marble, its WebInfo panel and its MiniBrowser still there.</span><span lang="el">Ο NetSurfer ξεκίνησε το 1999 και έφτασε στην έκδοση 3 στις αρχές του 2000. Το 2026 ξαναφτιάχτηκε από την αρχή, με το μάρμαρο, το WebInfo και τον MiniBrowser ακόμα στη θέση τους.</span></p>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2><span lang="en">Before you install</span><span lang="el">Πριν την εγκατάσταση</span></h2>
+  <ul class="facts dim" lang="en">
+    <li>The installer is not signed yet, so Windows may warn about an unknown publisher. Download it only from this site or from <a href="https://github.com/stargazerwna/netsurferbrowser/releases/latest">GitHub</a>.</li>
+    <li>NetSurfer needs the Microsoft Edge WebView2 Runtime. Windows 11 includes it. If it is missing, NetSurfer offers its download page.</li>
+    <li>An older NetSurfer stays installed. You can remove it in Windows Settings.</li>
+    <li>It is free for personal and other non-commercial use. See the <a href="https://github.com/stargazerwna/netsurferbrowser/blob/main/LICENSE.md">license</a>.</li>
+  </ul>
+  <ul class="facts dim" lang="el">
+    <li>Το πρόγραμμα εγκατάστασης δεν είναι ακόμα υπογεγραμμένο, οπότε τα Windows μπορεί να προειδοποιήσουν για άγνωστο εκδότη. Κατεβάστε το μόνο από εδώ ή από το <a href="https://github.com/stargazerwna/netsurferbrowser/releases/latest">GitHub</a>.</li>
+    <li>Ο NetSurfer χρειάζεται το Microsoft Edge WebView2 Runtime. Τα Windows 11 το έχουν ήδη. Αν λείπει, ο NetSurfer προτείνει τη σελίδα λήψης του.</li>
+    <li>Ένας παλιότερος NetSurfer μένει εγκατεστημένος. Μπορείτε να τον αφαιρέσετε από τις Ρυθμίσεις των Windows.</li>
+    <li>Είναι δωρεάν για προσωπική και άλλη μη εμπορική χρήση. Δείτε την <a href="https://github.com/stargazerwna/netsurferbrowser/blob/main/LICENSE.md">άδεια χρήσης</a>.</li>
+  </ul>
+  <a class="get" href="https://netsurferbrowser.com/browser/download/netsurfer4setup.exe"><span lang="en">Download NetSurfer 4</span><span lang="el">Κατεβάστε τον NetSurfer 4</span></a>
+</div></section>
+
+<section class="band chat"><div class="in">
+  <div>
+    <h2><span lang="en">Talk about NetSurfer</span><span lang="el">Συζητήστε για τον NetSurfer</span></h2>
+    <p><span lang="en">Ask a question, report a problem or share an idea in the #netsurferbrowser channel on Discord.</span><span lang="el">Ρωτήστε, αναφέρετε ένα πρόβλημα ή πείτε μια ιδέα στο κανάλι #netsurferbrowser στο Discord.</span></p>
+    <p><span lang="en">NetSurfer is also on <a href="https://x.com/netsurfer2000">X</a> and <a href="https://www.facebook.com/netsurferbrowser">Facebook</a>.</span><span lang="el">Θα μας βρείτε και στο <a href="https://x.com/netsurfer2000">X</a> και στο <a href="https://www.facebook.com/netsurferbrowser">Facebook</a>.</span></p>
+  </div>
+  <a class="get" href="https://discord.gg/5bAy6Ftjf3"><span lang="en">Join on Discord</span><span lang="el">Ελάτε στο Discord</span></a>
+</div></section>
+
+<footer><div class="in">
+  <a href="https://discord.gg/5bAy6Ftjf3">Discord</a>
+  <a href="https://x.com/netsurfer2000">X</a>
+  <a href="https://www.facebook.com/netsurferbrowser">Facebook</a>
+  <a href="https://netsurferbrowser.com/donate/"><span lang="en">Support NetSurfer</span><span lang="el">Στηρίξτε τον NetSurfer</span></a>
+  <a href="https://github.com/stargazerwna/netsurferbrowser/releases"><span lang="en">All versions</span><span lang="el">Όλες οι εκδόσεις</span></a>
+  <span class="dim" style="padding:6px 0">© 1999–2026 <span lang="en">Leonidas Papadopoulos</span><span lang="el">Λεωνίδας Παπαδόπουλος</span></span>
+  <span class="love"><span lang="en">Made with love in Greece</span><span lang="el">Φτιαγμένος με αγάπη στην Ελλάδα</span> <span aria-hidden="true">♥</span></span>
+</div></footer>
+
+<script>
+{
+  const root = document.documentElement, shot = document.getElementById('shot'), picks = document.getElementById('picks');
+  let theme = 'aegean';
+  const show = () => {
+    const b = picks.querySelector(`[data-s=${theme}]`);
+    for (const x of picks.children) x.setAttribute('aria-pressed', x === b);
+    shot.src = theme + (theme === 'dark' || theme === 'retro' ? '-' + root.dataset.l : '') + '.webp';
+    shot.alt = 'NetSurfer 4, ' + b.textContent;
+  };
+  const speak = l => { root.dataset.l = root.lang = l; show(); };
+  picks.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { theme = b.dataset.s; show(); } });
+  document.getElementById('lang').addEventListener('click', () => {
+    const l = root.dataset.l === 'el' ? 'en' : 'el';
+    speak(l); history.replaceState(null, '', '#' + l);
+  });
+  const asked = location.hash.slice(1);
+  speak(asked === 'el' || asked === 'en' ? asked : navigator.language.startsWith('el') ? 'el' : 'en');
+  // The number of the newest version, from the file that AutoUpdate reads.
+  fetch('/browser/netsurfer4.json').then(r => r.json()).then(j => { if (/^[\d.]+$/.test(j.version)) for (const x of document.querySelectorAll('.ver')) x.textContent = j.version; for (const x of document.querySelectorAll('a.get[href$="netsurfer4setup.exe"]')) x.href = '/browser/download/netsurfer4setup.exe?v=' + j.version; }).catch(() => {});
+}
+</script>
+</body>
+</html>
