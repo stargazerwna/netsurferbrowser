@@ -1,0 +1,278 @@
+package com.netsurferbrowser.app
+
+import android.annotation.SuppressLint
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Bitmap
+import android.net.Uri
+import android.net.http.SslError
+import android.os.Build
+import android.os.Message
+import android.text.InputType
+import android.view.ContextThemeWrapper
+import android.view.View
+import android.webkit.*
+import android.widget.EditText
+import android.widget.LinearLayout
+import androidx.webkit.*
+import java.io.ByteArrayInputStream
+
+/** Makes the web views, and answers what the engine asks. */
+@SuppressLint("SetJavaScriptEnabled", "RequiresFeature") // privateSupported asks for the feature
+class Web(private val a: MainActivity) {
+    private val store get() = a.store
+    private val full = Regex("Chrome/([\\d.]+)").find(WebSettings.getDefaultUserAgent(a))?.groupValues?.get(1) ?: "140.0.0.0"
+    private val major = full.substringBefore('.')
+    private val version = BuildConfig.VERSION_NAME.substringBefore('-')
+
+    /** Like Chrome's own, without the model of the phone, and with the NSBR mark of every NetSurfer. */
+    private fun userAgent(desktop: Boolean) =
+        "Mozilla/5.0 (${if (desktop) "X11; Linux x86_64" else "Linux; Android 10; K"}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$major.0.0.0 ${if (desktop) "" else "Mobile "}Safari/537.36 NSBR/$version"
+
+    val privateSupported get() = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
+    private var privateProfile: String? = null
+
+    /** Removes what private tabs left if NetSurfer was ended before it could. Must run before the first web view. */
+    fun removeOldPrivateProfiles() {
+        if (!privateSupported) return
+        val s = ProfileStore.getInstance()
+        for (name in s.allProfileNames) if (name.startsWith("private")) runCatching { s.deleteProfile(name) }
+    }
+
+    fun privateCookies(): CookieManager? = privateProfile?.let { ProfileStore.getInstance().getProfile(it)?.cookieManager }
+
+    /** After the last private tab. A profile in use can't be deleted, so it is emptied now and deleted at the next start. */
+    fun forgetPrivate() {
+        val name = privateProfile ?: return
+        privateProfile = null
+        ProfileStore.getInstance().getProfile(name)?.run {
+            cookieManager.removeAllCookies(null)
+            webStorage.deleteAllData()
+            geolocationPermissions.clearAll()
+        }
+    }
+
+    fun create(tab: Tab): WebView {
+        val dark = a.theme.isDark
+        val web = WebView(ContextThemeWrapper(a, if (dark) R.style.WebDark else R.style.WebLight))
+        if (tab.private) {
+            // Never open a private tab in the normal profile.
+            check(privateSupported)
+            val name = privateProfile ?: "private${System.currentTimeMillis()}".also { privateProfile = it; ProfileStore.getInstance().getOrCreateProfile(it) }
+            WebViewCompat.setProfile(web, name)
+        }
+        web.settings.run {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            builtInZoomControls = true
+            displayZoomControls = false
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            // Without a tap a page can't open windows, so there are no popups.
+            setSupportMultipleWindows(true)
+            javaScriptCanOpenWindowsAutomatically = false
+        }
+        apply(web, tab)
+        web.webViewClient = Client(tab)
+        web.webChromeClient = Chrome(tab)
+        web.setFindListener { active, count, _ -> if (tab === a.tab) a.showFindResult(active, count) }
+        web.setDownloadListener { url, ua, disposition, mime, size -> a.files.askDownload(tab, url, ua, disposition, mime, size) }
+        web.setOnLongClickListener { a.pageMenu(tab, web) }
+        return web
+    }
+
+    /** The settings that the user can change while the page is open. */
+    fun apply(web: WebView, tab: Tab) {
+        web.settings.userAgentString = userAgent(tab.desktop)
+        web.settings.textZoom = store.textZoom
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) WebSettingsCompat.setAlgorithmicDarkeningAllowed(web.settings, store.darkPages)
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+            fun brand(name: String, major: String, full: String) = UserAgentMetadata.BrandVersion.Builder().setBrand(name).setMajorVersion(major).setFullVersion(full).build()
+            WebSettingsCompat.setUserAgentMetadata(web.settings, UserAgentMetadata.Builder()
+                .setBrandVersionList(listOf(brand("Chromium", major, full), brand("NetSurfer Browser", version.substringBefore('.'), "$version.0.0"), brand("Not)A;Brand", "99", "99.0.0.0")))
+                .setFullVersion(full).setPlatform(if (tab.desktop) "Linux" else "Android").setPlatformVersion(if (tab.desktop) "" else Build.VERSION.RELEASE)
+                .setArchitecture("").setModel("").setMobile(!tab.desktop).build())
+        }
+        cookies(tab).setAcceptThirdPartyCookies(web, !store.blockCookies)
+    }
+
+    private fun cookies(tab: Tab) = (if (tab.private) privateCookies() else null) ?: CookieManager.getInstance()
+
+    private val emptyAnswer get() = WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+
+    private inner class Client(val tab: Tab) : WebViewClient() {
+        override fun shouldInterceptRequest(view: WebView, r: WebResourceRequest): WebResourceResponse? {
+            val url = r.url.toString()
+            if (r.url.host == Address.INTERNAL_HOST) return a.pages.respond(r.url, tab.private)
+            if (r.isForMainFrame) { tab.loading = url; tab.blocked.set(0); return null }
+            if (!store.blockTrackers) return null
+            val from = r.requestHeaders["Referer"]?.takeIf(Address::isWeb) ?: tab.loading
+            if (!Trackers.blocks(url, from)) return null
+            tab.blocked.incrementAndGet()
+            return emptyAnswer
+        }
+
+        override fun shouldOverrideUrlLoading(view: WebView, r: WebResourceRequest): Boolean {
+            val url = r.url.toString()
+            if (r.isForMainFrame && r.url.host == Address.INTERNAL_HOST && r.url.path == "/go") {
+                a.go(r.url.getQueryParameter("q") ?: "", tab)
+                return true
+            }
+            // Redirects come here, but not to shouldInterceptRequest.
+            if (r.isForMainFrame && Address.isWeb(url)) tab.loading = url
+            if (Address.isWeb(url) || url == "about:blank" || url == "about:srcdoc" || url.startsWith("blob:")) return false
+            if (r.isForMainFrame || r.hasGesture()) openApp(tab, url)
+            return true
+        }
+
+        override fun onPageStarted(view: WebView, url: String, icon: Bitmap?) {
+            // The engine also reports the start of its own page for a failed address.
+            if (tab.failure != null && url != tab.failedUrl) tab.failure = null
+            tab.loading = url
+            tab.url = url
+            a.changed(tab)
+        }
+
+        override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+            tab.url = url
+            a.changed(tab)
+        }
+
+        override fun onPageFinished(view: WebView, url: String) {
+            if (tab.failure == null && Address.isWeb(url) && url == view.url) {
+                tab.fallback = null
+                if (!tab.private) store.visit(url, view.title ?: "")
+            }
+            a.changed(tab)
+        }
+
+        override fun onReceivedError(view: WebView, r: WebResourceRequest, e: WebResourceError) {
+            if (!r.isForMainFrame) return
+            val url = r.url.toString()
+            val http = tab.fallback
+            tab.fallback = null
+            if (http != null && e.errorCode in listOf(ERROR_CONNECT, ERROR_TIMEOUT, ERROR_FAILED_SSL_HANDSHAKE, ERROR_IO)) { view.post { if (tab.web === view) view.loadUrl(http) }; return }
+            fail(url, when {
+                !a.online() -> Failure.OFFLINE
+                e.errorCode == ERROR_HOST_LOOKUP -> Failure.HOST
+                e.errorCode == ERROR_TIMEOUT -> Failure.TIMEOUT
+                e.errorCode == ERROR_CONNECT || e.errorCode == ERROR_IO -> Failure.CONNECT
+                e.errorCode == ERROR_FAILED_SSL_HANDSHAKE -> Failure.CERTIFICATE
+                else -> Failure.OTHER
+            })
+        }
+
+        /** There is no way past a bad certificate. Pictures and scripts with one are left out too. */
+        override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, e: SslError) {
+            handler.cancel()
+            fun key(u: String) = u.substringBefore('#').trimEnd('/')
+            if (key(e.url) == key(tab.loading)) {
+                tab.fallback = null
+                fail(e.url, Failure.CERTIFICATE)
+            }
+        }
+
+        private fun fail(url: String, why: Failure) {
+            tab.failure = why
+            tab.failedUrl = url
+            tab.url = url
+            tab.title = Address.short(url)
+            a.changed(tab)
+        }
+
+        override fun onRenderProcessGone(view: WebView, d: RenderProcessGoneDetail): Boolean {
+            a.drop(tab, view)
+            if (tab === a.tab) fail(tab.url, Failure.CRASH)
+            return true
+        }
+
+        override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
+            if (tab !== a.tab) return handler.cancel()
+            val user = EditText(a).apply { hint = a.getString(R.string.user); setSingleLine() }
+            val word = EditText(a).apply { hint = a.getString(R.string.password); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+            val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(24), a.dp(8), a.dp(24), 0); addView(user); addView(word) }
+            a.dialog().setTitle(a.getString(R.string.login, host)).setView(box)
+                .setPositiveButton(R.string.ok) { _, _ -> handler.proceed(user.text.toString(), word.text.toString()) }
+                .setNegativeButton(R.string.cancel) { _, _ -> handler.cancel() }
+                .setOnCancelListener { handler.cancel() }.show()
+        }
+    }
+
+    private inner class Chrome(val tab: Tab) : WebChromeClient() {
+        override fun onProgressChanged(view: WebView, p: Int) { tab.progress = p; a.changed(tab) }
+
+        override fun onReceivedTitle(view: WebView, title: String?) {
+            if (tab.failure != null) return
+            tab.title = title ?: ""
+            if (!tab.private) view.url?.let { store.title(it, tab.title) }
+            a.changed(tab)
+        }
+
+        override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, result: Message): Boolean {
+            if (!isUserGesture || tab !== a.tab) return false
+            val new = Tab(tab.private, "about:blank").apply { opener = tab; desktop = tab.desktop }
+            new.web = create(new)
+            (result.obj as WebView.WebViewTransport).webView = new.web
+            result.sendToTarget()
+            a.addTab(new)
+            return true
+        }
+
+        override fun onCloseWindow(window: WebView) { if (tab.opener != null) a.close(tab) }
+
+        private var custom: CustomViewCallback? = null
+        override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+            if (tab !== a.tab || custom != null) return callback.onCustomViewHidden()
+            custom = callback
+            a.showVideo(view) { callback.onCustomViewHidden() }
+        }
+        override fun onHideCustomView() { custom = null; a.hideVideo() }
+
+        override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean = a.files.choose(callback, params)
+
+        override fun onPermissionRequest(request: PermissionRequest) {
+            val camera = PermissionRequest.RESOURCE_VIDEO_CAPTURE in request.resources
+            val microphone = PermissionRequest.RESOURCE_AUDIO_CAPTURE in request.resources
+            val protected = PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID in request.resources
+            if (tab !== a.tab || !(camera || microphone || protected)) return request.deny()
+            val text = if (camera && microphone) R.string.ask_both else if (camera) R.string.ask_camera else if (microphone) R.string.ask_microphone else R.string.ask_protected
+            a.ask(a.getString(text, request.origin.host ?: request.origin.toString())) { yes ->
+                if (!yes) return@ask request.deny()
+                val needed = listOfNotNull(android.Manifest.permission.CAMERA.takeIf { camera }, android.Manifest.permission.RECORD_AUDIO.takeIf { microphone })
+                val granted = listOfNotNull(PermissionRequest.RESOURCE_VIDEO_CAPTURE.takeIf { camera }, PermissionRequest.RESOURCE_AUDIO_CAPTURE.takeIf { microphone },
+                    PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID.takeIf { protected && !camera && !microphone })
+                a.permission(needed) { ok -> if (ok) request.grant(granted.toTypedArray()) else request.deny() }
+            }
+        }
+
+        override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+            if (tab !== a.tab) return callback.invoke(origin, false, false)
+            a.ask(a.getString(R.string.ask_location, Uri.parse(origin).host ?: origin)) { yes ->
+                if (!yes) return@ask callback.invoke(origin, false, false)
+                a.permission(listOf(android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_FINE_LOCATION), any = true) { callback.invoke(origin, it, false) }
+            }
+        }
+    }
+
+    /** Hands an address that is not for a browser, such as mailto:, to another app, after asking. */
+    fun openApp(tab: Tab, url: String) {
+        if (tab !== a.tab) return
+        val scheme = Uri.parse(url).scheme?.lowercase() ?: return
+        if (scheme in setOf("javascript", "data", "file", "content", "about", "blob", "filesystem", "view-source", "chrome")) return
+        val intent = try {
+            if (scheme == "intent") Intent.parseUri(url, Intent.URI_INTENT_SCHEME) else Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        } catch (_: java.net.URISyntaxException) { return }
+        if (intent.data?.scheme?.lowercase() in setOf("file", "content", "javascript")) return
+        val instead = intent.getStringExtra("browser_fallback_url")?.takeIf(Address::isWeb)
+        // A page may name an app, but not a hidden part of it, and gives no rights to files.
+        val clean = Intent(intent.action ?: Intent.ACTION_VIEW, intent.data).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setPackage(intent.`package`)
+        a.ask(a.getString(R.string.ask_app) + "\n\n" + (intent.`package` ?: "$scheme:"), R.string.open, R.string.cancel) { yes ->
+            if (yes) try { a.startActivity(clean) } catch (_: Exception) { if (instead != null) a.load(tab, instead) else a.toast(R.string.no_app) }
+            else if (instead != null) a.load(tab, instead)
+        }
+    }
+}

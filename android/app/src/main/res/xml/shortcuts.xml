@@ -1,0 +1,8 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="new" android:icon="@drawable/ic_plus" android:shortcutShortLabel="@string/new_tab">
+        <intent android:action="com.netsurferbrowser.app.NEW_TAB" android:targetPackage="com.netsurferbrowser.app" android:targetClass="com.netsurferbrowser.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="private" android:icon="@drawable/ic_private" android:shortcutShortLabel="@string/new_private">
+        <intent android:action="com.netsurferbrowser.app.NEW_PRIVATE" android:targetPackage="com.netsurferbrowser.app" android:targetClass="com.netsurferbrowser.app.MainActivity" />
+    </shortcut>
+</shortcuts>

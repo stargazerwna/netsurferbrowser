@@ -69,6 +69,20 @@ in front of each extension's own scripts. Known limits:
 
 When a page can't be loaded, NetSurfer shows its own page with the logo of netsurferbrowser.com, in your theme and language. Two pages still come from the engine: the warning about a bad certificate and Microsoft's red warning about dangerous sites. They stay because they protect you.
 
+## Android
+
+`android` holds NetSurfer for Android, a first preview for Android 8 and newer. It is written in Kotlin with plain Android views, and pages open in the phone's own Chromium engine, Android System WebView.
+It has tabs and private tabs, bookmarks with import of `.csr` and HTML files, the search engines and themes of the Windows version, blocking of known trackers, and English and Greek.
+Android System WebView has no extensions, so there is no CipherSeal or Litewarden. The user agent ends in `NSBR/` too.
+
+It needs JDK 17 or newer and the Android SDK (platform 36):
+
+    cd android
+    ./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+A release is signed with a key that is not in this repository. Without `android/key.properties` the release build stays unsigned. Every update must have the same key.
+Android releases have tags of their own, such as `android-4.3-preview1`, and are marked as pre-releases on GitHub, because the download links of the Windows version follow the latest release.
+
 ## User agent
 
 NetSurfer III was `Mozilla/4.0 (compatible; NetsurferIII; Win32; NSBR 3.0)`. NetSurfer 4 sends the normal Chromium text with
@@ -91,6 +105,7 @@ test installs uBlock Origin Lite from the Chrome Web Store into a temporary prof
 | `src/NetSurfer` | the program: Windows Forms and WebView2 |
 | `tests/NetSurfer.Tests` | tests for both |
 | `installer` | the installer, and the pages of the web site |
+| `android` | NetSurfer for Android |
 
 ## Installer and AutoUpdate
 

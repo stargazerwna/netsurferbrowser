@@ -55,6 +55,7 @@ button:hover { border-color: var(--cyan); }
 .story p { font-size: 19px; margin-top: 14px; max-width: 34em; }
 .facts { padding-left: 20px; margin-top: 20px; max-width: 46em; } .facts li { margin: 10px 0; }
 .chat { background: #3a45c9; } .chat .in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 48px; } .chat p { margin-top: 12px; font-size: 19px; max-width: 34em; } .chat p a { color: #fff; font-weight: 600; } .chat .get { margin: 0; background: #fff; color: #1c2480; } .chat .get:hover { background: #dfe3ff; }
+.phone { background: linear-gradient(100deg, #0b2fb5, #0b6fd8); } .phone p { margin-top: 12px; font-size: 19px; max-width: 34em; } .phone .get { background: #fff; color: #0a1c5c; } .phone .get:hover { background: #dfe9ff; } .phone small { display: block; margin-top: 12px; font-size: 15px; } .phone .facts a { color: #fff; }
 .ext { background: var(--deep); } .ext .list img { width: 56px; height: 56px; margin-bottom: 16px; }
 footer { background: var(--deep); padding: 28px max(5vw, 16px); font-size: 15px; }
 footer .in { display: flex; flex-wrap: wrap; gap: 8px 26px; }
@@ -75,7 +76,7 @@ footer a, .love { padding: 6px 0; } .love { margin-left: auto; } .love [aria-hid
       <h1><span lang="en">NetSurfer is back</span><span lang="el">Ο NetSurfer επέστρεψε</span></h1>
       <p class="dim"><span lang="en">The Greek browser that first appeared in 1999, rebuilt on Chromium. With a new look, and with the one you remember.</span><span lang="el">Ο ελληνικός browser που εμφανίστηκε πρώτη φορά το 1999, ξαναφτιαγμένος με μηχανή Chromium. Με νέα εμφάνιση, αλλά και με εκείνη που θυμάστε.</span></p>
       <a class="get" href="https://netsurferbrowser.com/browser/download/netsurfer4setup.exe"><span lang="en">Download NetSurfer 4</span><span lang="el">Κατεβάστε τον NetSurfer 4</span></a>
-      <small><span lang="en">Free. Version <span class="ver">4.3.2</span>, 52 MB, for Windows 10 and 11 (64-bit)</span><span lang="el">Δωρεάν. Έκδοση <span class="ver">4.3.2</span>, 52 MB, για Windows 10 και 11 (64-bit)</span></small>
+      <small><span lang="en">Free. Version <span class="ver">4.3.2</span>, 52 MB, for Windows 10 and 11 (64-bit). <a href="#android">Also for Android</a></span><span lang="el">Δωρεάν. Έκδοση <span class="ver">4.3.2</span>, 52 MB, για Windows 10 και 11 (64-bit). <a href="#android">Και για Android</a></span></small>
     </div>
     <div class="pair">
       <img lang="en" src="dark-en.webp" width="1580" height="988" alt="NetSurfer 4 with its dark theme">
@@ -113,6 +114,23 @@ footer a, .love { padding: 6px 0; } .love { margin-left: auto; } .love [aria-hid
     <div><h3><span lang="en">Your default browser</span><span lang="el">Ο προεπιλεγμένος browser σας</span></h3><p class="dim"><span lang="en">A button in the options takes you to the right page of Windows Settings, so that links open in NetSurfer.</span><span lang="el">Ένα κουμπί στις επιλογές σας πάει στη σωστή σελίδα των Ρυθμίσεων των Windows, ώστε οι σύνδεσμοι να ανοίγουν στον NetSurfer.</span></p></div>
     <div><h3><span lang="en">English and Greek</span><span lang="el">Ελληνικά και αγγλικά</span></h3><p class="dim"><span lang="en">Change the language in the options. NetSurfer also tells you when a new version is out.</span><span lang="el">Αλλάζετε γλώσσα από τις επιλογές. Ο NetSurfer σας ειδοποιεί κι όταν βγει νέα έκδοση.</span></p></div>
   </div>
+</div></section>
+
+<section class="band phone" id="android"><div class="in">
+  <h2><span lang="en">NetSurfer on your phone</span><span lang="el">Ο NetSurfer στο κινητό σας</span></h2>
+  <p><span lang="en">The first preview for Android is here: tabs and private tabs, bookmarks, Startpage search, blocking of known trackers, and 11 themes, with the marble too.</span><span lang="el">Η πρώτη δοκιμαστική έκδοση για Android είναι εδώ: καρτέλες και ιδιωτικές καρτέλες, σελιδοδείκτες, αναζήτηση με Startpage, αποκλεισμός γνωστών trackers και 11 θέματα, μαζί με το μάρμαρο.</span></p>
+  <a class="get" href="https://github.com/stargazerwna/netsurferbrowser/releases/download/android-4.3-preview1/NetSurfer-Android-preview1.apk"><span lang="en">Download for Android</span><span lang="el">Κατεβάστε τον για Android</span></a>
+  <small><span lang="en">Free. Preview 1, 0.2 MB, for Android 8 and newer</span><span lang="el">Δωρεάν. Δοκιμαστική έκδοση 1, 0,2 MB, για Android 8 και νεότερα</span></small>
+  <ul class="facts" lang="en">
+    <li>Open the downloaded file and allow the installation. Android warns, because NetSurfer is not from the Play Store.</li>
+    <li>This is a preview, so expect some rough edges. Tell us about problems on <a href="https://discord.gg/5bAy6Ftjf3">Discord</a>.</li>
+    <li>Extensions, such as CipherSeal, work only in NetSurfer for Windows.</li>
+  </ul>
+  <ul class="facts" lang="el">
+    <li>Ανοίξτε το αρχείο που κατεβάσατε και επιτρέψτε την εγκατάσταση. Το Android προειδοποιεί, επειδή ο NetSurfer δεν είναι από το Play Store.</li>
+    <li>Είναι δοκιμαστική έκδοση, οπότε μπορεί να βρείτε ατέλειες. Πείτε μας για προβλήματα στο <a href="https://discord.gg/5bAy6Ftjf3">Discord</a>.</li>
+    <li>Οι επεκτάσεις, όπως το CipherSeal, λειτουργούν μόνο στον NetSurfer για Windows.</li>
+  </ul>
 </div></section>
 
 <section class="band ext" id="extensions"><div class="in">

@@ -1,0 +1,2 @@
+<!-- A browser must be able to open http pages. NetSurfer tries https first and marks http as not secure. -->
+<network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>
