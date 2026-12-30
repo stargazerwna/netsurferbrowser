@@ -222,4 +222,60 @@ public class BugTests(BugHost ui) : IClassFixture<BugHost>
         Assert.False(w.Info.Visible);
         await ui.App.Extensions.EnableAsync(x, true);
     });
+
+    /// <summary>NetSurfer Mail is in the CyberStar menu as long as its program is on this computer.</summary>
+    [Fact]
+    public Task TheMailAppIsInTheMenu() => ui.Run(async () =>
+    {
+        var (key, was) = (@"Software\NetSurferTests-" + Guid.NewGuid().ToString("N"), MailApp.Key);
+        MailApp.Key = key;
+        try
+        {
+            var w = await ui.Open(ui.Site + "one");
+            var menu = w.MainMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(m => m.Text == "&CyberStar");
+            ToolStripItem? Entry()
+            {
+                menu.ShowDropDown();
+                var found = menu.DropDownItems.OfType<ToolStripMenuItem>().SingleOrDefault(i => i.Text == "NetSurfer &Mail");
+                menu.HideDropDown();
+                return found;
+            }
+            Assert.Null(Entry());
+
+            // A program that leaves a file in its working folder when it starts.
+            var folder = Directory.CreateDirectory(Path.Combine(ui.Folder, "mail app")).FullName;
+            var program = Path.Combine(folder, "NetSurfer Mail.exe");
+            var code = Path.Combine(ui.Folder, "mail.cs");
+            File.WriteAllText(code, "class P { static void Main() { System.IO.File.WriteAllText(\"started\", \"\"); } }");
+            using (var c = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Microsoft.NET\Framework64\v4.0.30319\csc.exe"),
+                ["/nologo", "/target:winexe", "/out:" + program, code]) { CreateNoWindow = true })!) await c.WaitForExitAsync();
+            using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(key);
+            foreach (var bad in new[] { "", "NetSurfer Mail.exe", Path.Combine(folder, "gone.exe"), Path.Combine(ui.Folder, "mail app"), @"\\server\share\mail.exe" })
+            {
+                k.SetValue("ExePath", bad);
+                Assert.Null(Entry());
+            }
+            k.SetValue("ExePath", 5);
+            Assert.Null(Entry());
+            k.SetValue("ExePath", program);
+            Assert.NotNull(Entry());
+            Assert.Equal(program, MailApp.Find());
+
+            menu.ShowDropDown();
+            await Task.Delay(300);
+            await PictureOf(menu.DropDown, "mail-menu");
+            menu.HideDropDown();
+            Entry()!.PerformClick();
+            await Until(() => File.Exists(Path.Combine(folder, "started")), "the mail app to start");
+
+            for (int i = 0; File.Exists(program) && i < 40; i++) try { File.Delete(program); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { await Task.Delay(100); }
+            MailApp.Open(program); // gone since the menu opened: nothing happens
+            Assert.Null(Entry());
+        }
+        finally
+        {
+            MailApp.Key = was;
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(key, false);
+        }
+    });
 }

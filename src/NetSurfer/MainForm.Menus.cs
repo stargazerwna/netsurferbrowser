@@ -188,6 +188,7 @@ sealed partial class MainForm
             i.Checked = w == this;
             m.DropDownItems.Add(i);
         }
+        if (MailApp.Find() is { } mail) m.DropDownItems.AddRange([Sep(), Item(L["x.mail"], () => MailApp.Open(mail))]);
         m.DropDownItems.AddRange([Sep(),
             Item(L["f0mnuCyber1"], () => _ = _app.Updates.CheckAsync(true), "Ctrl+F1"), Sep(),
             Item(L["f0mnuCyber4"], () => { foreach (var w in _app.Windows) w.WindowState = FormWindowState.Minimized; }),

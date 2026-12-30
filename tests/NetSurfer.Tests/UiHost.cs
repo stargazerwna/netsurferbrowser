@@ -114,7 +114,7 @@ public class UiHost : IDisposable
         {
             _error = null;
             Exception? failure = null;
-            try { await work().WaitAsync(TimeSpan.FromSeconds(40)); }
+            try { await work().WaitAsync(TimeSpan.FromSeconds(80)); }
             catch (Exception e) { failure = e; }
             // An error in an event handler explains more than the wait that failed because of it.
             if ((_error ?? failure) is { } x) done.SetException(new Exception(x.Message, x)); else done.SetResult();

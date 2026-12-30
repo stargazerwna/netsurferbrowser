@@ -40,6 +40,7 @@ and extensions in `Extensions`.
   and a link that deletes its cookies and data.
 - **Online bookmarks:** the cloud button of the side panel, or the Bookmarks menu, opens the side panel of the NetSurfer Bookmarks extension with your list beside the page. It needs a NerdID account.
 - **Bookmark sync:** Bookmarks menu, "Sync with Online Bookmarks". It is off until you turn it on. Then your bookmarks and folders stay the same here and on bookmarks.netsurferbrowser.com, as private bookmarks of your NerdID account. The first time the two lists are only joined. NetSurfer keeps the last ten lists from before a change in the folder `Bookmark backups` of its profile, and asks before it deletes many bookmarks.
+- **NetSurfer Mail:** when the mail program is on the computer, the CyberStar menu has an entry that opens it. The program writes its own path to `HKEY_CURRENT_USER\Software\NetSurfer Mail`, value `ExePath`, each time it starts.
 - **Vertical tabs:** View, Toolbars, Vertical Tabs puts the tabs and their groups in a list at the left. Drag its edge to change the width; when narrow it shows only icons.
 - **Default browser:** Options, General, "Make NetSurfer the default..." opens the right page of Windows Settings. It needs the installer.
 - **Extensions:** see below.

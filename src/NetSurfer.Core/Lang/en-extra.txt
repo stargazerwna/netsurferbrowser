@@ -330,3 +330,4 @@ x.sync.many=Many bookmarks are missing on one side. Choose "Sync now" to decide.
 x.sync.done=Bookmarks synced at {0}
 x.sync.ask=Keep your NetSurfer bookmarks the same as your NetSurfer Online Bookmarks?\*\*Your bookmarks and their folders are sent to bookmarks.netsurferbrowser.com, in your NerdID account, as private bookmarks. The first time, the two lists are joined and nothing is deleted. After that, what you add, change or delete on one side also changes on the other.\*\*You can turn this off at any time.
 x.sync.manyAsk={0} bookmarks that were on both sides are now missing on one of them.\*\*Yes: delete them on the other side too.\*No: bring them back.
+x.mail=NetSurfer &Mail

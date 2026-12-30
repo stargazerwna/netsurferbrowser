@@ -55,6 +55,12 @@ button:hover { border-color: var(--cyan); }
 .story p { font-size: 19px; margin-top: 14px; max-width: 34em; }
 .facts { padding-left: 20px; margin-top: 20px; max-width: 46em; } .facts li { margin: 10px 0; }
 .chat { background: #3a45c9; } .chat .in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 48px; } .chat p { margin-top: 12px; font-size: 19px; max-width: 34em; } .chat p a { color: #fff; font-weight: 600; } .chat .get { margin: 0; background: #fff; color: #1c2480; } .chat .get:hover { background: #dfe3ff; }
+.mail { background: linear-gradient(100deg, #0b2fb5, #0b6fd8); } .mail p { margin-top: 12px; font-size: 19px; max-width: 34em; } .mail a { color: #fff; }
+.news { margin-top: 24px; max-width: 620px; } .news label { display: block; font-weight: 600; margin-bottom: 8px; } .news .row { display: flex; flex-wrap: wrap; gap: 10px; }
+.news input { flex: 1 1 260px; font: inherit; min-height: 48px; padding: 8px 14px; border-radius: 8px; border: 1px solid #6f8bc9; background: #fff; color: #0a1c5c; }
+.news button { background: #fff; border-color: #fff; color: #0a1c5c; font-weight: 700; padding: 8px 26px; } .news button:disabled { opacity: .7; cursor: default; }
+.news input:focus-visible, .news button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.mail .news [role=status] { min-height: 1.6em; font-weight: 600; } .mail .news .bad { color: #ffe08a; } .mail .news small { font-size: 15px; }
 .phone { background: linear-gradient(100deg, #0b2fb5, #0b6fd8); } .phone p { margin-top: 12px; font-size: 19px; max-width: 34em; } .phone .get { background: #fff; color: #0a1c5c; } .phone .get:hover { background: #dfe9ff; } .phone small { display: block; margin-top: 12px; font-size: 15px; } .phone .facts a { color: #fff; }
 .ext { background: var(--deep); } .ext .list img { width: 56px; height: 56px; margin-bottom: 16px; }
 footer { background: var(--deep); padding: 28px max(5vw, 16px); font-size: 15px; }
@@ -76,7 +82,7 @@ footer a, .love { padding: 6px 0; } .love { margin-left: auto; } .love [aria-hid
       <h1><span lang="en">NetSurfer is back</span><span lang="el">Ο NetSurfer επέστρεψε</span></h1>
       <p class="dim"><span lang="en">The Greek browser that first appeared in 1999, rebuilt on Chromium. With a new look, and with the one you remember.</span><span lang="el">Ο ελληνικός browser που εμφανίστηκε πρώτη φορά το 1999, ξαναφτιαγμένος με μηχανή Chromium. Με νέα εμφάνιση, αλλά και με εκείνη που θυμάστε.</span></p>
       <a class="get" href="https://netsurferbrowser.com/browser/download/netsurfer4setup.exe"><span lang="en">Download NetSurfer 4</span><span lang="el">Κατεβάστε τον NetSurfer 4</span></a>
-      <small><span lang="en">Free. Version <span class="ver">4.3.2</span>, 52 MB, for Windows 10 and 11 (64-bit). <a href="#android">Also for Android</a></span><span lang="el">Δωρεάν. Έκδοση <span class="ver">4.3.2</span>, 52 MB, για Windows 10 και 11 (64-bit). <a href="#android">Και για Android</a></span></small>
+      <small><span lang="en">Free. Version <span class="ver">4.3.3</span>, 52 MB, for Windows 10 and 11 (64-bit). <a href="#android">Also for Android</a></span><span lang="el">Δωρεάν. Έκδοση <span class="ver">4.3.3</span>, 52 MB, για Windows 10 και 11 (64-bit). <a href="#android">Και για Android</a></span></small>
     </div>
     <div class="pair">
       <img lang="en" src="dark-en.webp" width="1580" height="988" alt="NetSurfer 4 with its dark theme">
@@ -172,11 +178,25 @@ footer a, .love { padding: 6px 0; } .love { margin-left: auto; } .love [aria-hid
   <a class="get" href="https://netsurferbrowser.com/browser/download/netsurfer4setup.exe"><span lang="en">Download NetSurfer 4</span><span lang="el">Κατεβάστε τον NetSurfer 4</span></a>
 </div></section>
 
+<section class="band mail" id="news"><div class="in">
+  <h2><span lang="en">NetSurfer news by email</span><span lang="el">Τα νέα του NetSurfer με email</span></h2>
+  <p><span lang="en">New versions, NetSurfer for phones, <a href="/mail/">NetSurfer Mail</a> and other NetSurfer projects. We write only when there is something to tell.</span><span lang="el">Νέες εκδόσεις, ο NetSurfer για κινητά, το <a href="/mail/">NetSurfer Mail</a> και άλλα έργα του NetSurfer. Γράφουμε μόνο όταν υπάρχει κάτι νέο.</span></p>
+  <form class="news" novalidate method="get" action="/newsletter/">
+    <label for="email"><span lang="en">Your email</span><span lang="el">Το email σας</span></label>
+    <div class="row">
+      <input id="email" name="email" type="email" autocomplete="email" required>
+      <button type="submit"><span lang="en">Sign up</span><span lang="el">Εγγραφή</span></button>
+    </div>
+    <p role="status"></p>
+    <small><span lang="en">You confirm from an email and can leave whenever you want. <a href="/newsletter/#privacy">Your privacy</a></span><span lang="el">Επιβεβαιώνετε από ένα email και φεύγετε όποτε θέλετε. <a href="/newsletter/#privacy">Τα προσωπικά σας δεδομένα</a></span></small>
+  </form>
+</div></section>
+
 <section class="band chat"><div class="in">
   <div>
     <h2><span lang="en">Talk about NetSurfer</span><span lang="el">Συζητήστε για τον NetSurfer</span></h2>
     <p><span lang="en">Ask a question, report a problem or share an idea in the #netsurferbrowser channel on Discord.</span><span lang="el">Ρωτήστε, αναφέρετε ένα πρόβλημα ή πείτε μια ιδέα στο κανάλι #netsurferbrowser στο Discord.</span></p>
-    <p><span lang="en">NetSurfer is also on <a href="https://x.com/netsurfer2000">X</a> and <a href="https://www.facebook.com/netsurferbrowser">Facebook</a>.</span><span lang="el">Θα μας βρείτε και στο <a href="https://x.com/netsurfer2000">X</a> και στο <a href="https://www.facebook.com/netsurferbrowser">Facebook</a>.</span></p>
+    <p><span lang="en">NetSurfer is also on <a href="https://x.com/netsurfer2000">X</a>, <a href="https://www.facebook.com/netsurferbrowser">Facebook</a> and <a href="https://www.linkedin.com/company/netsurferbrowser">LinkedIn</a>.</span><span lang="el">Θα μας βρείτε και στο <a href="https://x.com/netsurfer2000">X</a>, στο <a href="https://www.facebook.com/netsurferbrowser">Facebook</a> και στο <a href="https://www.linkedin.com/company/netsurferbrowser">LinkedIn</a>.</span></p>
   </div>
   <a class="get" href="https://discord.gg/5bAy6Ftjf3"><span lang="en">Join on Discord</span><span lang="el">Ελάτε στο Discord</span></a>
 </div></section>
@@ -185,6 +205,8 @@ footer a, .love { padding: 6px 0; } .love { margin-left: auto; } .love [aria-hid
   <a href="https://discord.gg/5bAy6Ftjf3">Discord</a>
   <a href="https://x.com/netsurfer2000">X</a>
   <a href="https://www.facebook.com/netsurferbrowser">Facebook</a>
+  <a href="https://www.linkedin.com/company/netsurferbrowser">LinkedIn</a>
+  <a href="/mail/">NetSurfer Mail</a>
   <a href="https://netsurferbrowser.com/donate/"><span lang="en">Support NetSurfer</span><span lang="el">Στηρίξτε τον NetSurfer</span></a>
   <a href="https://github.com/stargazerwna/netsurferbrowser/releases"><span lang="en">All versions</span><span lang="el">Όλες οι εκδόσεις</span></a>
   <span class="dim" style="padding:6px 0">© 1999–2026 <span lang="en">Leonidas Papadopoulos</span><span lang="el">Λεωνίδας Παπαδόπουλος</span></span>
@@ -213,5 +235,6 @@ footer a, .love { padding: 6px 0; } .love { margin-left: auto; } .love [aria-hid
   fetch('/browser/netsurfer4.json').then(r => r.json()).then(j => { if (/^[\d.]+$/.test(j.version)) for (const x of document.querySelectorAll('.ver')) x.textContent = j.version; for (const x of document.querySelectorAll('a.get[href$="netsurfer4setup.exe"]')) x.href = '/browser/download/netsurfer4setup.exe?v=' + j.version; }).catch(() => {});
 }
 </script>
+<script src="/newsletter/signup.js"></script>
 </body>
 </html>
