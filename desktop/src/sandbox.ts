@@ -12,7 +12,7 @@ const TEXT = `# Lets NetSurfer Browser use the sandbox of Chromium. Made by NetS
 abi <abi/4.0>,
 include <tunables/global>
 
-profile netsurfer-browser "/tmp/.mount_*/netsurfer" flags=(unconfined) {
+profile netsurfer-browser "/tmp/.mount_*/netsurfer-browser" flags=(unconfined) {
   userns,
   include if exists <local/netsurfer-browser>
 }
@@ -31,7 +31,7 @@ export const ruleScript = () => SCRIPT;
 /** @returns false when NetSurfer must not go on. */
 export async function offer(l: Lang): Promise<boolean> {
   if (!unprotected()) return true;
-  const canFix = limited(), buttons = [...(canFix ? [l.plain('x.d.sandbox.fix')] : []), l.plain('x.d.sandbox.once'), l.plain('x.d.sandbox.quit')];
+  const canFix = limited() && read(RULE) !== TEXT.trim(), buttons = [...(canFix ? [l.plain('x.d.sandbox.fix')] : []), l.plain('x.d.sandbox.once'), l.plain('x.d.sandbox.quit')];
   const r = await dialog.showMessageBox({ type: 'warning', title: 'NetSurfer', message: l.plain('x.d.sandbox.t'), detail: l.get('x.d.sandbox').split('\n\n').slice(0, canFix ? 2 : 1).join('\n\n'), buttons, defaultId: 0, cancelId: buttons.length - 1, noLink: true });
   const chosen = buttons[r.response];
   if (chosen === l.plain('x.d.sandbox.quit')) return false;
