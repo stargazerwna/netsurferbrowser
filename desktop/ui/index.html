@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NetSurfer Browser</title><link rel="stylesheet" href="app.css"></head>
+<body>
+<div id="caption" class="retro drag"><img src="asset/retro_icon.png" alt="" width="16" height="16"><b id="captionText"></b></div>
+<div id="winbuttons"><button tabindex="-1" id="wmin" data-run="minimize"></button><button tabindex="-1" id="wmax" data-run="maximize"></button><button tabindex="-1" id="wclose" data-run="closeWindow"></button></div>
+<div id="tabbar" class="drag" role="tablist"></div>
+<div id="menubar" class="band" role="menubar"></div>
+<div id="navrow" class="band retro"><div id="retronav"></div><div id="logo"></div></div>
+<div id="addressrow" class="band"><div id="nav"></div><label id="addresslabel" class="retro" for="address"></label>
+  <div id="field"><button id="site" data-run="info"></button><span id="private"></span><input id="address" spellcheck="false" autocomplete="off" role="combobox" aria-expanded="false"><button id="star" data-run="star"></button></div>
+  <button id="gonet" class="retro text">GoNet</button><select id="mode" class="retro"></select><button id="browse" class="retro text" data-run="openFile"></button></div>
+<div id="links" class="band"></div>
+<div id="retrotabs"></div>
+<div id="find" hidden><input id="findtext"><span id="found"></span><button id="findback"></button><button id="findnext"></button><button id="findclose"></button></div>
+<div id="body"><div id="rail"></div>
+  <div id="panel" hidden><div id="panelhead"><span id="paneltitle"></span><button id="panelclose" data-run="closePanel"></button></div><div id="panelpage"></div></div><div id="panelsplit" class="split" hidden></div>
+  <div id="sidetabs" hidden></div><div id="tabsplit" class="split" hidden></div>
+  <div id="page"></div></div>
+<div id="status"><img id="statusicon" alt="" width="16" height="16"><span id="statustext" role="status"></span><i id="progress"></i><button id="unprotected" data-run="open" hidden></button><button id="zoom" data-run="zoomReset"></button></div>
+<script src="app.js"></script></body></html>

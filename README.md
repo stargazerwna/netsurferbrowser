@@ -70,6 +70,10 @@ in front of each extension's own scripts. Known limits:
 
 When a page can't be loaded, NetSurfer shows its own page with the logo of netsurferbrowser.com, in your theme and language. Two pages still come from the engine: the warning about a bad certificate and Microsoft's red warning about dangerous sites. They stay because they protect you.
 
+## Mac and Linux
+
+`desktop` holds NetSurfer for Mac and Linux: one file for each, without installation, with its own Chromium inside (Electron). It has the tabs, groups, themes, languages and built-in pages of the Windows version, but no extensions yet. See [desktop/README.md](desktop/README.md).
+
 ## Android
 
 `android` holds NetSurfer for Android, a first preview for Android 8 and newer. It is written in Kotlin with plain Android views, and pages open in the phone's own Chromium engine, Android System WebView.
