@@ -22,6 +22,7 @@ test('pages, tabs, back and closed tabs', async () => {
   await open('/three'); await a.run('closeTab'); await until('one tab', async () => (await a.tabs()).length === 1);
   await a.run('reopen'); await until('it is back', async () => (await a.tabs()).join() === 'one,three');
 });
+test('the tabs leave room for the three buttons of a Mac window', { skip: process.platform !== 'darwin' && 'not a Mac' }, async () => { assert.ok(await a.ui.evaluate(() => document.getElementById('tabbar').firstElementChild.getBoundingClientRect().left) >= 70); });
 test('the user agent has NSBR and no Electron', () => { const h = web.seen.find((x) => x.url === '/one').headers; assert.match(h['user-agent'], /Chrome\/\d+\.0\.0\.0 Safari\/[\d.]+ NSBR\/\d+\.\d+$/); assert.ok(!/electron|netsurfer/i.test(JSON.stringify(h)), JSON.stringify(h)); });
 test('Chromium keeps web pages in its sandbox', { skip: !process.env.NETSURFER_SANDBOX && 'NETSURFER_SANDBOX is not set' }, async () => {
   assert.equal(await a.ui.evaluate(() => document.getElementById('unprotected').hidden), true);

@@ -92,7 +92,7 @@ function fixed() {
 function draw() {
   const set = s.settings, classic = Boolean(s.look.classic), normal = s.screen === 'normal', full = s.screen === 'full', show = (id: string, on: boolean) => { $(id).hidden = !on; };
   look(s.look); const c = document.body.classList;
-  c.toggle('mac', mac); c.toggle('private', s.isPrivate); c.toggle('blurred', !s.focused); c.toggle('side', set.VerticalTabs); c.toggle('square', s.maximized || !normal);
+  c.toggle('mac', mac); c.toggle('full', s.systemFull); c.toggle('private', s.isPrivate); c.toggle('blurred', !s.focused); c.toggle('side', set.VerticalTabs); c.toggle('square', s.maximized || !normal);
   show('winbuttons', !mac && normal); show('caption', classic && normal); show('tabbar', !classic && normal); show('retrotabs', classic && normal && !set.VerticalTabs); show('menubar', !mac && normal && (classic ? set.ShowMenuBar : set.ShowModernMenuBar));
   show('navrow', classic && (full || (normal && (set.ShowNavigation || set.ShowLogo)))); show('retronav', full || set.ShowNavigation); show('logo', set.ShowLogo); show('nav', !classic && (full || set.ShowNavigation));
   show('addressrow', full || (normal && (set.ShowLocation || (!classic && set.ShowNavigation)))); show('field', full || set.ShowLocation); show('links', normal && set.ShowLinks); show('status', normal && set.ShowStatusBar);

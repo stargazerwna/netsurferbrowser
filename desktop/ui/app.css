@@ -9,7 +9,7 @@ button, input, select, textarea { font: inherit; color: inherit; } button { bord
 .badge { position: absolute; right: 2px; bottom: 2px; min-width: 14px; padding: 0 3px; border-radius: 7px; background: var(--accent); color: var(--surface); font-size: 10px; line-height: 14px; text-align: center; }
 html:not(.classic) .retro { display: none; }
 
-#tabbar { display: flex; align-items: center; gap: 4px; height: 42px; flex: none; padding: 0 118px 0 6px; color: var(--bartext); overflow: hidden; } .mac #tabbar { padding: 0 12px 0 78px; } .mac.square #tabbar { padding-left: 6px; }
+#tabbar { display: flex; align-items: center; gap: 4px; height: 42px; flex: none; padding: 0 118px 0 6px; color: var(--bartext); overflow: hidden; } .mac #tabbar { padding: 0 12px 0 78px; } .mac.full #tabbar { padding-left: 6px; }
 #mainmenu { width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--radius); flex: none; } #mainmenu:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .windowtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85; }
 .tab { -webkit-app-region: no-drag; display: flex; align-items: center; gap: 8px; min-width: 52px; flex: 0 1 220px; height: 34px; padding: 0 6px 0 11px; border-radius: var(--radius); position: relative; overflow: hidden; } .tab .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
