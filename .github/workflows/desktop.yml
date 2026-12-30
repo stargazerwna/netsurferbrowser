@@ -1,5 +1,4 @@
 # Builds NetSurfer for Mac and Linux and tries the finished files on real ones. The files stay with the run for 14 days. Nothing is published.
-# With [keep] in the message of a commit they also go into a draft release, which only the owner of the repository sees.
 name: NetSurfer for Mac and Linux
 on:
   push:
@@ -54,16 +53,3 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: mac-pictures, path: desktop/shots }
-  keep:
-    needs: [linux, mac]
-    if: contains(github.event.head_commit.message, '[keep]')
-    runs-on: ubuntu-latest
-    permissions: { contents: write }
-    defaults: { run: { working-directory: . } }
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: got }
-      - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
-        run: |
-          tar -czf pictures.tgz -C got linux-pictures mac-pictures
-          gh release create "desktop-test-${GITHUB_SHA::7}" --draft --prerelease --target "$GITHUB_SHA" --title "NetSurfer for Mac and Linux (test files)" --notes "Built and started on Ubuntu 24.04 and on a Mac by GitHub Actions." got/linux/*.AppImage got/mac/*.dmg pictures.tgz
