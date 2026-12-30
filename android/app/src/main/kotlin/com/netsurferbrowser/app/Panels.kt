@@ -321,11 +321,13 @@ class Panels(private val a: MainActivity) {
     private fun themeName(name: String) = if (name == Theme.AUTOMATIC) s(R.string.theme_auto) else name
 
     fun settings() {
-        fun again(change: () -> Unit) { change(); settings() }
+        lateinit var view: ListView
+        // The list is made again after a change, and stays where the user was.
+        fun again(change: () -> Unit) { val at = view.firstVisiblePosition; val y = view.getChildAt(0)?.top ?: 0; change(); settings(); settingsList?.setSelectionFromTop(at, y) }
         val sizes = listOf(80, 100, 115, 130, 150, 175, 200)
         val roles = if (Build.VERSION.SDK_INT >= 29) a.getSystemService(RoleManager::class.java) else null
         val isDefault = if (Build.VERSION.SDK_INT >= 29) roles?.isRoleHeld(RoleManager.ROLE_BROWSER) == true else false
-        panel(s(R.string.settings), emptyList(), list(listOfNotNull(
+        view = list(listOfNotNull(
             Row(R.drawable.ic_home, s(if (isDefault) R.string.default_already else R.string.default_browser)) {
                 runCatching {
                     if (Build.VERSION.SDK_INT >= 29 && !isDefault && roles?.isRoleAvailable(RoleManager.ROLE_BROWSER) == true) a.startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_BROWSER), 9)
@@ -344,9 +346,14 @@ class Panels(private val a: MainActivity) {
                 if (Build.VERSION.SDK_INT >= 33) runCatching { a.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:${a.packageName}"))) }
             }.takeIf { Build.VERSION.SDK_INT >= 33 },
             Row(R.drawable.ic_stop, s(R.string.clear)) { clear() },
+            Row(R.drawable.ic_reload, s(R.string.update_auto), s(R.string.update_auto_text), store.checkUpdates) { again { store.checkUpdates = !store.checkUpdates } },
+            Row(R.drawable.ic_down, s(R.string.update_now), BuildConfig.VERSION_NAME) { a.updates.check(true) },
             Row(R.drawable.ic_info, s(R.string.about)) { about() },
-        )))
+        ))
+        settingsList = view
+        panel(s(R.string.settings), emptyList(), view)
     }
+    private var settingsList: ListView? = null
 
     private fun renew() = a.tabs.forEach { t -> t.web?.let { a.web.apply(it, t) } }
 

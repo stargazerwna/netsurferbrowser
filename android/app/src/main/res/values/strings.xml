@@ -124,4 +124,13 @@
     <string name="err_cert">The certificate of %s is not valid. Someone may be pretending to be this site, so NetSurfer did not open it.</string>
     <string name="err_crash">The page stopped working.</string>
     <string name="retry">Try again</string>
+    <string name="update_auto">Tell me about new versions</string>
+    <string name="update_auto_text">Asks netsurferbrowser.com once a day. Nothing is installed by itself.</string>
+    <string name="update_now">Check for a new version now</string>
+    <string name="update_title">New version available</string>
+    <string name="update_text">NetSurfer %1$s is ready. You have %2$s.\n\nThe NetSurfer page opens, where you can download it. Your bookmarks and settings stay.</string>
+    <string name="update_open">Open the page</string>
+    <string name="update_later">Later</string>
+    <string name="update_none">You have the newest version</string>
+    <string name="update_failed">The check didn\'t work. Try again later.</string>
 </resources>

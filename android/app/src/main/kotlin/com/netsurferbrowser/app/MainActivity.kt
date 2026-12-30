@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     lateinit var pages: StartPage private set
     val files = Files(this)
     private lateinit var panels: Panels
+    val updates = Updates(this)
 
     val tabs = mutableListOf<Tab>()
     private val closed = ArrayDeque<SavedTab>()
@@ -115,8 +116,14 @@ class MainActivity : Activity() {
     /** Before this, Android 14 forgets the colour of its own icons. */
     override fun onAttachedToWindow() { super.onAttachedToWindow(); bars(look); root.post { bars(look) } }
 
+    override fun onResume() { super.onResume(); resumed = true; updates.automatic() }
+    private var resumed = false
+    /** Nothing is going on that a question would disturb. */
+    val idle get() = resumed && video == null && !theater && !address.hasFocus()
+
     override fun onPause() {
         super.onPause()
+        resumed = false
         store.flush()
         saveSession()
         android.webkit.CookieManager.getInstance().flush()
@@ -188,6 +195,9 @@ class MainActivity : Activity() {
         if (background) update() else show(t)
         saveSession()
     }
+
+    /** One of NetSurfer's own pages on the web. */
+    fun openPage(url: String) { panels.close(); addTab(Tab(false, url)) }
 
     fun newTab(private: Boolean) = addTab(Tab(private, Address.START))
 

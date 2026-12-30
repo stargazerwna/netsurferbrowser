@@ -69,6 +69,17 @@ class CoreTest {
         assertFalse(Trackers.blocks("https://www.yahoo.com/x", "https://in.gr/"))
     }
 
+    @Test fun updateFile() {
+        assertEquals(UpdateInfo(2, "4.3-mobile-preview2"), UpdateInfo.parse("{\"versionCode\":2,\"versionName\":\"4.3-mobile-preview2\",\"url\":\"https://evil.com/\"}"))
+        assertEquals("httpsevil.com", UpdateInfo.parse("{\"versionCode\":2,\"versionName\":\"https://evil.com\\n\"}")?.name)
+        for (s in listOf("", "<html>404</html>", "[]", "{}", "{\"versionCode\":\"2\",\"versionName\":\"x\"}", "{\"versionCode\":-2,\"versionName\":\"x\"}", "{\"versionCode\":99999999999,\"versionName\":\"x\"}", "{\"versionCode\":2,\"versionName\":\"\"}"))
+            assertNull(s, UpdateInfo.parse(s))
+        val now = 100 * UpdateInfo.DAY
+        assertTrue(UpdateInfo.due(now, 0))
+        assertFalse(UpdateInfo.due(now, now + 7 * UpdateInfo.DAY))
+        assertTrue(UpdateInfo.due(now, now + 400 * UpdateInfo.DAY))
+    }
+
     @Test fun themesAreReadable() {
         for (t in Theme.all + Theme.private) {
             assertTrue(t.name, Rgb.contrast(t.barText, t.back) >= 4.5)
