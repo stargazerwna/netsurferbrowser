@@ -1,0 +1,12 @@
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#1A3FAE</item>
+        <item name="android:windowBackground">#10151F</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="27">shortEdges</item>
+    </style>
+    <!-- Web pages take light or dark from the theme that their view was made with. -->
+    <style name="WebLight" parent="android:Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#1A3FAE</item></style>
+    <style name="WebDark" parent="android:Theme.Material.NoActionBar"><item name="android:colorAccent">#6EA0FF</item><item name="android:isLightTheme" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="29">false</item></style>
+    <style name="DialogLight" parent="android:Theme.Material.Light.Dialog.Alert"><item name="android:colorAccent">#1A3FAE</item></style>
+    <style name="DialogDark" parent="android:Theme.Material.Dialog.Alert"><item name="android:colorAccent">#6EA0FF</item></style>
+</resources>
