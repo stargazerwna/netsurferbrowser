@@ -83,7 +83,7 @@ export class NsWindow implements Host {
       nav: { back: wc?.navigationHistory.canGoBack() ?? false, forward: wc?.navigationHistory.canGoForward() ?? false, busy: active?.busy ?? false },
       address: active && !this.isStart(active) ? toDisplay(active.url) : '', url: active?.url ?? '',
       security: !active || isInternal(active.url) ? 'own' : active.secure ? 'secure' : 'open', starred: Boolean(active && store.bookmarks.some((b) => b.url === active.url)),
-      zoom: wc ? Math.round(wc.getZoomFactor() * 100) : 100, popup: Boolean(this.blockedPopup), status: (this.blockedPopup ? '' : active?.status) || this.noteText || (active?.busy ? `${l.plain('f0busy')} ${hostOf(active.url)}...` : active?.secure ? l.plain('x.secure') : 'NetSurfer Browser'),
+      zoom: wc ? Math.round(wc.getZoomFactor() * 100) : 100, popup: Boolean(this.blockedPopup), status: this.noteText || active?.status || (active?.busy ? `${l.plain('f0busy')} ${hostOf(active.url)}...` : active?.secure ? l.plain('x.secure') : 'NetSurfer Browser'),
       screen: this.pageFull ? 'page' : this.screen, maximized: this.bw.isMaximized(), focused: this.bw.isFocused(), systemFull: this.bw.isFullScreen(),
       links: store.links.map((x) => ({ ...x, icon: store.iconFor(x.url), host: hostOf(x.url) })), panels: s.WebPanels.map((u) => ({ url: u, host: hostOf(u), icon: store.iconFor(u) })),
       panel: { page: this.panel.page, title: this.panel.title }, mini: Boolean(this.mini), isPrivate: this.isPrivate, downloading: store.downloading, unprotected: this.program.unprotected, engine: s.SearchEngine,
@@ -438,8 +438,9 @@ export class NsWindow implements Host {
   private addBookmark() {
     const a = this.active, { store } = this, l = store.lang;
     if (!a || !isSafeToStore(a.url)) { this.note(l.plain('x.lnkBad')); return; }
-    if (!store.bookmarks.some((b) => b.url === a.url)) store.setBookmarks([...store.bookmarks, bookmark(a.title, a.url)]);
-    this.note(l.plain('x.bmkAdded', a.title));
+    const title = (!a.failed && a.wc?.getTitle()) || a.title; // The tab may still show the name of the page before.
+    if (!store.bookmarks.some((b) => b.url === a.url)) store.setBookmarks([...store.bookmarks, bookmark(title, a.url)]);
+    this.note(l.plain('x.bmkAdded', title));
   }
 
   /** A NetSurfer Internal Command. */

@@ -12,7 +12,8 @@ const env = { HOME: home, XDG_DOWNLOAD_DIR: home, XDG_CONFIG_HOME: join(home, '.
 const shot = async (n) => { if (process.env.NETSURFER_SHOTS) { await wait(500); const f = join(process.env.NETSURFER_SHOTS, n + '.png'); if (process.platform === 'darwin') execFileSync('screencapture', ['-x', f]); else execFileSync('import', ['-window', 'root', f]); } };
 const open = async (path) => { await a.go(web.url + path); await until(`${path} is open`, async () => (await a.active()) && (await a.address()) === web.url + path && a.find(web.url + path, 100)); return a.find(web.url + path); };
 // The button closes its window, sometimes before the click has reported back.
-const done = (b) => b.click().catch((e) => { if (!/has been closed/.test(e.message)) throw e; });
+const closed = (e) => { if (!/has been closed/.test(e.message)) throw e; };
+const done = (b) => b.click().catch(closed);
 before(async () => { web = await site(); a = await start({ env }); });
 after(async () => { await a?.stop(); web?.close(); });
 
@@ -35,7 +36,7 @@ test('a web page gets nothing of NetSurfer', async () => {
   const p = await open('/links'); await wait(400); assert.equal(await p.title(), 'Links', 'it could load a picture of NetSurfer'); assert.equal(await p.evaluate(() => typeof window.ns + typeof process + typeof require), 'undefinedundefinedundefined');
   assert.equal(a.pages().filter((x) => x.url().includes('app/history')).length, 0); assert.ok(p.frames().every((f) => !/^netsurfer:/.test(f.url())));
   const press = await presser(p, '#own', '#shell', '#hist', '#nic'); await press('#own'); await wait(300); assert.equal(await a.address(), web.url + '/links');
-  for (const id of ['shell', 'hist']) { await press('#' + id); await until(`${id} is refused`, async () => /did not run/.test(await a.status())); }
+  for (const id of ['shell', 'hist']) { await press('#' + id); await press.over('#own'); await wait(150); await until(`${id} is refused`, async () => /did not run/.test(await a.status())); }
   await press('#nic'); await until('nic:surf.to works', async () => (await a.active()) === 'two');
 });
 test('windows that pages open become tabs, and only after a click', async () => {
@@ -94,7 +95,7 @@ test('tab groups, vertical tabs and a restart', async () => {
 test('a private window keeps nothing', async () => {
   const before = a.pages().length; await a.run('newPrivate'); const p = await until('the window', () => a.pages().find((x) => x.url().includes('index.html') && x !== a.ui)); assert.ok(a.pages().length > before);
   await until('it is drawn', () => p.evaluate(() => document.body.classList.contains('private'))); await p.evaluate((t) => window.ns.run('go', { text: t }), web.url + '/secret'); const s = await a.find('/secret'); await s.evaluate(() => { document.cookie = 'a=1; max-age=9999'; }); await shot('private');
-  await p.evaluate(() => window.ns.run('closeWindow')); await until('closed', () => !a.pages().some((x) => x.url().includes('/secret'))); await a.stop(); assert.ok(!readFileSync(join(a.data, 'history.json'), 'utf8').includes('secret')); assert.ok(readFileSync(join(a.data, 'history.json'), 'utf8').includes('/one'));
+  await p.evaluate(() => window.ns.run('closeWindow')).catch(closed); await until('closed', () => !a.pages().some((x) => x.url().includes('/secret'))); await a.stop(); assert.ok(!readFileSync(join(a.data, 'history.json'), 'utf8').includes('secret')); assert.ok(readFileSync(join(a.data, 'history.json'), 'utf8').includes('/one'));
   a = await start({ data: a.data, env, args: [web.url + '/fromline'] }); await until('the address of the command line', async () => (await a.active()) === 'fromline');
 });
 test('a second start opens a tab in the first', async () => { const { spawn } = await import('node:child_process'); const c = spawn(a.child.spawnfile, [...(process.env.NETSURFER_PROGRAM ? [] : ['.']), ...(process.getuid() === 0 ? ['--no-sandbox'] : []), '-data', a.data, web.url + '/again'], { cwd: join(import.meta.dirname, '..'), env: { ...process.env, ...env }, stdio: 'ignore' }); await new Promise((r) => c.once('exit', r)); await until('the tab', async () => (await a.active()) === 'again'); });

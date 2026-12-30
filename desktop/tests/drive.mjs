@@ -11,7 +11,10 @@ export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export const until = async (what, f, ms = 10000) => { const end = Date.now() + ms; for (;;) { let v; try { v = await f(); } catch { v = null; } if (v) return v; if (Date.now() > end) throw new Error(`Never happened: ${what}`); await wait(60); } };
 
 /** Clicks on links that NetSurfer takes for itself. Playwright then waits for a page that never comes, so the places are read first. */
-export const presser = async (page, ...ids) => { const at = {}; for (const id of ids) at[id] = await page.locator(id).boundingBox(); return (id) => page.mouse.click(at[id].x + at[id].width / 2, at[id].y + at[id].height / 2); };
+export const presser = async (page, ...ids) => {
+  const at = {}; for (const id of ids) { const b = await page.locator(id).boundingBox(); at[id] = [b.x + b.width / 2, b.y + b.height / 2]; }
+  return Object.assign((id) => page.mouse.click(...at[id]), { over: (id) => page.mouse.move(...at[id]) });
+};
 
 export async function site() {
   const seen = [];
