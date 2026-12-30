@@ -15,8 +15,8 @@ android {
         applicationId = "com.netsurferbrowser.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "4.3-mobile-preview1"
+        versionCode = 2
+        versionName = "4.3-mobile-preview2"
     }
     buildFeatures { buildConfig = true }
     signingConfigs {
@@ -43,4 +43,5 @@ android {
 dependencies {
     implementation("androidx.webkit:webkit:1.14.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303") // Android's own is empty in tests
 }

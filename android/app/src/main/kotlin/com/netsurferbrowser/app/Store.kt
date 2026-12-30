@@ -40,6 +40,10 @@ class Store(private val context: Context) {
     var blockCookies by flag("blockCookies", true)
     var darkPages by flag("darkPages", false)
     var restoreTabs by flag("restoreTabs", true)
+    var checkUpdates by flag("checkUpdates", true)
+    var nextUpdateCheck: Long
+        get() = prefs.getLong("nextUpdateCheck", 0)
+        set(v) = prefs.edit().putLong("nextUpdateCheck", v).apply()
 
     @Volatile var bookmarks: List<Bookmark> = load("bookmarks.csr")?.let { runCatching { Bookmarks.readCsr(it) }.getOrNull() } ?: listOf(
         Bookmark(title = "NetSurfer", url = "https://netsurferbrowser.com/"),

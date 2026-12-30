@@ -124,4 +124,13 @@
     <string name="err_cert">Το πιστοποιητικό της τοποθεσίας %s δεν είναι έγκυρο. Κάποιος μπορεί να προσποιείται ότι είναι αυτή, γι\' αυτό ο NetSurfer δεν την άνοιξε.</string>
     <string name="err_crash">Η σελίδα σταμάτησε να λειτουργεί.</string>
     <string name="retry">Δοκιμή ξανά</string>
+    <string name="update_auto">Ειδοποίηση για νέες εκδόσεις</string>
+    <string name="update_auto_text">Ρωτά το netsurferbrowser.com μία φορά την ημέρα. Τίποτα δεν εγκαθίσταται μόνο του.</string>
+    <string name="update_now">Έλεγχος για νέα έκδοση τώρα</string>
+    <string name="update_title">Διαθέσιμη νέα έκδοση</string>
+    <string name="update_text">Ο NetSurfer %1$s είναι έτοιμος. Έχετε τον %2$s.\n\nΘα ανοίξει η σελίδα του NetSurfer, από όπου μπορείτε να τον κατεβάσετε. Οι σελιδοδείκτες και οι ρυθμίσεις σας μένουν.</string>
+    <string name="update_open">Άνοιγμα σελίδας</string>
+    <string name="update_later">Αργότερα</string>
+    <string name="update_none">Έχετε τη νεότερη έκδοση</string>
+    <string name="update_failed">Ο έλεγχος δεν πέτυχε. Δοκιμάστε ξανά αργότερα.</string>
 </resources>

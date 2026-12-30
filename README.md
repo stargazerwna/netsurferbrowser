@@ -81,7 +81,7 @@ It needs JDK 17 or newer and the Android SDK (platform 36):
     ./gradlew :app:testDebugUnitTest :app:assembleDebug
 
 A release is signed with a key that is not in this repository. Without `android/key.properties` the release build stays unsigned. Every update must have the same key.
-The APK goes to `/4/` on the web site, beside the page that links to it. On GitHub, publish an Android version only as a pre-release, because the download links of the Windows version follow the latest release.
+The APK goes to `/4/` on the web site, beside the page that links to it, together with `android.json`, such as `{"versionCode":2,"versionName":"4.3-mobile-preview2"}`. The app reads that file at most once a day and tells the user when its number is higher than its own. Publish it last. On GitHub, publish an Android version only as a pre-release, because the download links of the Windows version follow the latest release.
 
 ## User agent
 
