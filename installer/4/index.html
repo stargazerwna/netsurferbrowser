@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NetSurfer 4</title>
-<meta name="description" content="NetSurfer is back: the Greek browser of 1999, rebuilt on Chromium. Free for Windows 10 and 11, in English and Greek.">
+<link rel="icon" href="logo.webp">
+<meta name="description" content="A Greek browser with privacy built in: tracking prevention, private windows and Startpage search. Free for Windows 10 and 11, with a beta for Mac and Linux.">
 <meta property="og:title" content="NetSurfer 4">
-<meta property="og:description" content="The Greek browser of 1999, rebuilt on Chromium. Free for Windows 10 and 11.">
+<meta property="og:description" content="The Greek browser of 1999, rebuilt on Chromium, with privacy built in. Free for Windows 10 and 11.">
 <meta property="og:image" content="https://netsurferbrowser.com/4/dark-en.webp">
 <meta property="og:url" content="https://netsurferbrowser.com/4/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@netsurfer2000">
-<link rel="icon" href="logo.webp">
+
 <style>
 :root { color-scheme: dark; --bg: #040b24; --deep: #020617; --ink: #f2f6ff; --dim: #b4c3e0; --cyan: #1ceaff; --blue: #1f5cff; --line: #24407e; }
 * { box-sizing: border-box; min-width: 0; }
@@ -62,6 +63,7 @@ button:hover { border-color: var(--cyan); }
 .news input:focus-visible, .news button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .mail .news [role=status] { min-height: 1.6em; font-weight: 600; } .mail .news .bad { color: #ffe08a; } .mail .news small { font-size: 15px; }
 .phone { background: linear-gradient(100deg, #0b2fb5, #0b6fd8); } .phone p { margin-top: 12px; font-size: 19px; max-width: 34em; } .phone .get { background: #fff; color: #0a1c5c; } .phone .get:hover { background: #dfe9ff; } .phone small { display: block; margin-top: 12px; font-size: 15px; } .phone .facts a { color: #fff; }
+.desk p { margin-top: 12px; font-size: 19px; max-width: 34em; } .desk a:not(.get) { color: #0b3fb5; } .desk .get { background: #0a1c5c; color: #fff; } .desk .get:hover { background: #1c3aa0; } .desk .gets { display: flex; flex-wrap: wrap; gap: 0 40px; } .desk .gets div { flex: 0 1 340px; } .desk small { display: block; margin-top: 12px; font-size: 15px; color: #42527a; } .desk a:focus-visible { outline-color: #0b3fb5; } .beta { display: inline-block; padding: 4px 12px; border-radius: 99px; background: #0a1c5c; color: #fff; font-size: 16px; line-height: 1.4; letter-spacing: 0; vertical-align: middle; }
 .ext { background: var(--deep); } .ext .list img { width: 56px; height: 56px; margin-bottom: 16px; }
 footer { background: var(--deep); padding: 28px max(5vw, 16px); font-size: 15px; }
 footer .in { display: flex; flex-wrap: wrap; gap: 8px 26px; }
@@ -80,31 +82,28 @@ footer a, .love { padding: 6px 0; } .love { margin-left: auto; } .love [aria-hid
   <main class="band hero" style="margin:0 auto">
     <div>
       <h1><span lang="en">NetSurfer is back</span><span lang="el">Ο NetSurfer επέστρεψε</span></h1>
-      <p class="dim"><span lang="en">The Greek browser that first appeared in 1999, rebuilt on Chromium. With a new look, and with the one you remember.</span><span lang="el">Ο ελληνικός browser που εμφανίστηκε πρώτη φορά το 1999, ξαναφτιαγμένος με μηχανή Chromium. Με νέα εμφάνιση, αλλά και με εκείνη που θυμάστε.</span></p>
+      <p class="dim"><span lang="en">The Greek browser that first appeared in 1999, rebuilt on Chromium. It holds back trackers, searches with Startpage, and keeps your history on your computer.</span><span lang="el">Ο ελληνικός browser που εμφανίστηκε πρώτη φορά το 1999, ξαναφτιαγμένος με μηχανή Chromium. Περιορίζει τους trackers, ψάχνει με το Startpage και κρατά το ιστορικό σας στον υπολογιστή σας.</span></p>
       <a class="get" href="https://netsurferbrowser.com/browser/download/netsurfer4setup.exe"><span lang="en">Download NetSurfer 4</span><span lang="el">Κατεβάστε τον NetSurfer 4</span></a>
-      <small><span lang="en">Free. Version <span class="ver">4.3.3</span>, 52 MB, for Windows 10 and 11 (64-bit). <a href="#android">Also for Android</a></span><span lang="el">Δωρεάν. Έκδοση <span class="ver">4.3.3</span>, 52 MB, για Windows 10 και 11 (64-bit). <a href="#android">Και για Android</a></span></small>
+      <small><span lang="en">Free. Version <span class="ver">4.3.3</span>, 52 MB, for Windows 10 and 11 (64-bit). Also for <a href="#mac-linux">Mac and Linux (beta)</a> and <a href="#android">Android</a></span><span lang="el">Δωρεάν. Έκδοση <span class="ver">4.3.3</span>, 52 MB, για Windows 10 και 11 (64-bit). Και για <a href="#mac-linux">Mac και Linux (beta)</a> και <a href="#android">Android</a></span></small>
     </div>
-    <div class="pair">
+    <div class="pair" style="padding:0">
       <img lang="en" src="dark-en.webp" width="1580" height="988" alt="NetSurfer 4 with its dark theme">
       <img lang="el" src="dark-el.webp" width="1580" height="988" alt="Ο NetSurfer 4 με το σκούρο θέμα">
-      <img lang="en" class="old" src="retro-en.webp" width="1580" height="988" alt="NetSurfer 4 with the classic grey marble look">
-      <img lang="el" class="old" src="retro-el.webp" width="1580" height="988" alt="Ο NetSurfer 4 με την κλασική εμφάνιση, το γκρι μάρμαρο">
     </div>
   </main>
 </div>
 
-<section class="band look"><div class="in">
-  <h2><span lang="en">Choose how it looks</span><span lang="el">Διαλέξτε πώς θα δείχνει</span></h2>
-  <p class="dim" style="margin-top:12px"><span lang="en">Try a few of the themes here. The marble ones bring back the old NetSurfer.</span><span lang="el">Δοκιμάστε εδώ μερικά από τα θέματα. Τα μαρμάρινα φέρνουν πίσω τον παλιό NetSurfer.</span></p>
-  <div class="picks" id="picks">
-    <button type="button" data-s="aegean" style="--c:#0d5c8c" aria-pressed="true">Aegean</button>
-    <button type="button" data-s="sunset" style="--c:#ff9b5e" aria-pressed="false">Sunset</button>
-    <button type="button" data-s="olive" style="--c:#5d6b1f" aria-pressed="false">Olive</button>
-    <button type="button" data-s="dark" style="--c:#10151f" aria-pressed="false">NetSurfer Dark</button>
-    <button type="button" data-s="retro" style="--c:#b5b5b5" aria-pressed="false">Grey NS marble</button>
-    <button type="button" data-s="blue" style="--c:#9cc3dc" aria-pressed="false">Blue-sea NS marble</button>
+<section class="band look" id="privacy"><div class="in">
+  <h2><span lang="en">Privacy, from the first start</span><span lang="el">Ιδιωτικότητα από την πρώτη εκκίνηση</span></h2>
+  <div class="list">
+    <div><h3><span lang="en">Fewer trackers</span><span lang="el">Λιγότεροι trackers</span></h3><p class="dim"><span lang="en">Tracking prevention is on from the start. If you want more, turn on the strict level in the options, though it can break some sites.</span><span lang="el">Η προστασία από παρακολούθηση είναι ενεργή από την αρχή. Αν θέλετε περισσότερη, ενεργοποιήστε το αυστηρό επίπεδο στις επιλογές, αν και μπορεί να χαλάσει ορισμένα site.</span></p></div>
+    <div><h3><span lang="en">Private search</span><span lang="el">Ιδιωτική αναζήτηση</span></h3><p class="dim"><span lang="en">Searches go to Startpage unless you choose another engine.</span><span lang="el">Οι αναζητήσεις πάνε στο Startpage, εκτός αν διαλέξετε άλλη μηχανή.</span></p></div>
+    <div><h3><span lang="en">Private windows</span><span lang="el">Ιδιωτικά παράθυρα</span></h3><p class="dim"><span lang="en">Pages you open there stay out of your history. Extensions don’t run in them, and passwords are not saved.</span><span lang="el">Οι σελίδες που ανοίγετε εκεί δεν μπαίνουν στο ιστορικό. Οι επεκτάσεις δεν λειτουργούν και οι κωδικοί δεν αποθηκεύονται.</span></p></div>
+    <div><h3><span lang="en">Your data stays with you</span><span lang="el">Τα δεδομένα σας μένουν σε εσάς</span></h3><p class="dim"><span lang="en">You need no account. History, bookmarks and settings are kept on your computer, and bookmark sync is off until you turn it on.</span><span lang="el">Δεν χρειάζεστε λογαριασμό. Ιστορικό, σελιδοδείκτες και ρυθμίσεις μένουν στον υπολογιστή σας, και ο συγχρονισμός σελιδοδεικτών είναι κλειστός μέχρι να τον ενεργοποιήσετε.</span></p></div>
+    <div><h3><span lang="en">You decide for each site</span><span lang="el">Εσείς αποφασίζετε για κάθε site</span></h3><p class="dim"><span lang="en">Click the icon beside the address to see what a site may use, such as the camera or your location, and to delete its cookies and data.</span><span lang="el">Πατήστε το εικονίδιο δίπλα στη διεύθυνση για να δείτε τι επιτρέπεται στο site, όπως η κάμερα ή η τοποθεσία, και για να διαγράψετε τα cookies και τα δεδομένα του.</span></p></div>
+    <div><h3><span lang="en">Secure connection first</span><span lang="el">Πρώτα η ασφαλής σύνδεση</span></h3><p class="dim"><span lang="en">Type an address without http or https, and NetSurfer tries https first. Popups are blocked too.</span><span lang="el">Όταν γράφετε διεύθυνση χωρίς http ή https, ο NetSurfer δοκιμάζει πρώτα το https. Μπλοκάρει και τα αναδυόμενα παράθυρα.</span></p></div>
   </div>
-  <img id="shot" src="aegean.webp" width="1580" height="988" alt="NetSurfer 4, Aegean">
+  <p class="dim" style="margin-top:34px"><span lang="en">This describes NetSurfer for Windows. The Mac, Linux and Android versions are newer and do not have all of it yet.</span><span lang="el">Αυτά ισχύουν για τον NetSurfer για Windows. Οι εκδόσεις για Mac, Linux και Android είναι νεότερες και δεν τα έχουν ακόμα όλα.</span></p>
 </div></section>
 
 <section class="band"><div class="in">
@@ -115,16 +114,38 @@ footer a, .love { padding: 6px 0; } .love { margin-left: auto; } .love [aria-hid
     <div><h3><span lang="en">Tab groups</span><span lang="el">Ομάδες καρτελών</span></h3><p class="dim"><span lang="en">Put tabs together under a name and a colour, and collapse the ones you don’t need now. Groups come back after a restart.</span><span lang="el">Βάλτε καρτέλες μαζί, με όνομα και χρώμα, και συμπτύξτε όσες δεν χρειάζεστε τώρα. Οι ομάδες επιστρέφουν μετά από επανεκκίνηση.</span></p></div>
     <div><h3><span lang="en">Vertical tabs</span><span lang="el">Κάθετες καρτέλες</span></h3><p class="dim"><span lang="en">Prefer a list? Show your tabs and groups at the left side of the window.</span><span lang="el">Προτιμάτε λίστα; Δείτε τις καρτέλες και τις ομάδες στα αριστερά του παραθύρου.</span></p></div>
     <div><h3><span lang="en">Side panel</span><span lang="el">Πλαϊνό πλαίσιο</span></h3><p class="dim"><span lang="en">Keep bookmarks, history, downloads or a second page open next to the one you read.</span><span lang="el">Κρατήστε σελιδοδείκτες, ιστορικό, λήψεις ή μια δεύτερη σελίδα δίπλα σε αυτή που διαβάζετε.</span></p></div>
-    <div><h3><span lang="en">One box for everything</span><span lang="el">Ένα πλαίσιο για όλα</span></h3><p class="dim"><span lang="en">Type an address or a search. Searches go to Startpage, or to the engine you choose.</span><span lang="el">Γράψτε διεύθυνση ή αναζήτηση. Οι αναζητήσεις πάνε στο Startpage ή στη μηχανή που θα διαλέξετε.</span></p></div>
-    <div><h3><span lang="en">Fewer annoyances</span><span lang="el">Λιγότερες ενοχλήσεις</span></h3><p class="dim"><span lang="en">Popup blocking, tracking prevention and private windows are built in.</span><span lang="el">Έχει φραγή αναδυόμενων παραθύρων, προστασία από παρακολούθηση και ιδιωτικά παράθυρα.</span></p></div>
+    <div><h3><span lang="en">One box for everything</span><span lang="el">Ένα πλαίσιο για όλα</span></h3><p class="dim"><span lang="en">Type an address or a search in the same place, and pick the search engine you like.</span><span lang="el">Γράψτε διεύθυνση ή αναζήτηση στο ίδιο σημείο και διαλέξτε τη μηχανή αναζήτησης που προτιμάτε.</span></p></div>
     <div><h3><span lang="en">Your default browser</span><span lang="el">Ο προεπιλεγμένος browser σας</span></h3><p class="dim"><span lang="en">A button in the options takes you to the right page of Windows Settings, so that links open in NetSurfer.</span><span lang="el">Ένα κουμπί στις επιλογές σας πάει στη σωστή σελίδα των Ρυθμίσεων των Windows, ώστε οι σύνδεσμοι να ανοίγουν στον NetSurfer.</span></p></div>
     <div><h3><span lang="en">English and Greek</span><span lang="el">Ελληνικά και αγγλικά</span></h3><p class="dim"><span lang="en">Change the language in the options. NetSurfer also tells you when a new version is out.</span><span lang="el">Αλλάζετε γλώσσα από τις επιλογές. Ο NetSurfer σας ειδοποιεί κι όταν βγει νέα έκδοση.</span></p></div>
   </div>
 </div></section>
 
+<section class="band look desk" id="mac-linux"><div class="in">
+  <h2><span lang="en">For Mac and Linux</span><span lang="el">Για Mac και Linux</span> <span class="beta">Beta</span></h2>
+  <p><span lang="en">The same look, tabs, tab groups and themes, with Chromium inside. One file, and nothing to install.</span><span lang="el">Η ίδια εμφάνιση, οι καρτέλες, οι ομάδες και τα θέματα, με το Chromium μέσα. Ένα αρχείο, χωρίς εγκατάσταση.</span></p>
+  <div class="gets">
+    <div><a class="get" href="https://github.com/stargazerwna/netsurferbrowser/releases/download/desktop-4.3.3-beta/NetSurfer-4.3.3-mac.dmg"><span lang="en">Download for Mac</span><span lang="el">Κατεβάστε τον για Mac</span></a>
+      <small><span lang="en">Free. Version 4.3.3 beta, 176 MB, for Macs with Apple or Intel processors</span><span lang="el">Δωρεάν. Έκδοση 4.3.3 beta, 176 MB, για Mac με επεξεργαστή Apple ή Intel</span></small></div>
+    <div><a class="get" href="https://github.com/stargazerwna/netsurferbrowser/releases/download/desktop-4.3.3-beta/NetSurfer-4.3.3-linux-x86_64.AppImage"><span lang="en">Download for Linux</span><span lang="el">Κατεβάστε τον για Linux</span></a>
+      <small><span lang="en">Free. Version 4.3.3 beta, 118 MB, AppImage for 64-bit Intel or AMD</span><span lang="el">Δωρεάν. Έκδοση 4.3.3 beta, 118 MB, AppImage για 64-bit Intel ή AMD</span></small></div>
+  </div>
+  <ul class="facts" lang="en">
+    <li><b>First start on a Mac:</b> NetSurfer is not signed by Apple yet, so macOS stops it the first time. Open System Settings, Privacy &amp; Security, and press Open Anyway.</li>
+    <li><b>First start on Linux:</b> allow the file to run as a program (right-click, Properties), then double-click it. Newer Ubuntu asks once for your password, to turn on the protection of Chromium.</li>
+    <li>Not in the beta yet: Chrome extensions, such as CipherSeal, bookmark sync, saved passwords and protected video, such as Netflix.</li>
+    <li>Tell us about problems on <a href="https://discord.gg/5bAy6Ftjf3">Discord</a>.</li>
+  </ul>
+  <ul class="facts" lang="el">
+    <li><b>Πρώτο άνοιγμα σε Mac:</b> ο NetSurfer δεν έχει ακόμα υπογραφή της Apple, οπότε το macOS τον σταματά την πρώτη φορά. Ανοίξτε τις Ρυθμίσεις συστήματος, Απόρρητο και ασφάλεια, και πατήστε «Άνοιγμα ούτως ή άλλως».</li>
+    <li><b>Πρώτο άνοιγμα σε Linux:</b> επιτρέψτε στο αρχείο να εκτελείται ως πρόγραμμα (δεξί κλικ, Ιδιότητες) και κάντε διπλό κλικ. Το νεότερο Ubuntu ζητά μία φορά τον κωδικό σας, για να ενεργοποιηθεί η προστασία του Chromium.</li>
+    <li>Δεν υπάρχουν ακόμα στην beta: οι επεκτάσεις του Chrome, όπως το CipherSeal, ο συγχρονισμός σελιδοδεικτών, η αποθήκευση κωδικών και τα προστατευμένα βίντεο, όπως του Netflix.</li>
+    <li>Πείτε μας για προβλήματα στο <a href="https://discord.gg/5bAy6Ftjf3">Discord</a>.</li>
+  </ul>
+</div></section>
+
 <section class="band phone" id="android"><div class="in">
   <h2><span lang="en">NetSurfer on your phone</span><span lang="el">Ο NetSurfer στο κινητό σας</span></h2>
-  <p><span lang="en">The first preview for Android is here: tabs and private tabs, bookmarks, Startpage search, blocking of known trackers, and 11 themes, with the marble too.</span><span lang="el">Η πρώτη δοκιμαστική έκδοση για Android είναι εδώ: καρτέλες και ιδιωτικές καρτέλες, σελιδοδείκτες, αναζήτηση με Startpage, αποκλεισμός γνωστών trackers και 11 θέματα, μαζί με το μάρμαρο.</span></p>
+  <p><span lang="en">The first preview for Android is here: private tabs, blocking of known trackers, Startpage search, bookmarks and 11 themes.</span><span lang="el">Η πρώτη δοκιμαστική έκδοση για Android είναι εδώ: ιδιωτικές καρτέλες, αποκλεισμός γνωστών trackers, αναζήτηση με Startpage, σελιδοδείκτες και 11 θέματα.</span></p>
   <a class="get" href="NetSurfer-Android-preview2.apk"><span lang="en">Download for Android</span><span lang="el">Κατεβάστε τον για Android</span></a>
   <small><span lang="en">Free. Preview 2, 0.2 MB, for Android 8 and newer</span><span lang="el">Δωρεάν. Δοκιμαστική έκδοση 2, 0,2 MB, για Android 8 και νεότερα</span></small>
   <ul class="facts" lang="en">
@@ -153,11 +174,25 @@ footer a, .love { padding: 6px 0; } .love { margin-left: auto; } .love [aria-hid
   </div>
 </div></section>
 
+<section class="band look"><div class="in">
+  <h2><span lang="en">Choose how it looks</span><span lang="el">Διαλέξτε πώς θα δείχνει</span></h2>
+  <p class="dim" style="margin-top:12px"><span lang="en">Try a few of the themes here. You can also make your own.</span><span lang="el">Δοκιμάστε εδώ μερικά από τα θέματα. Μπορείτε να φτιάξετε και δικά σας.</span></p>
+  <div class="picks" id="picks">
+    <button type="button" data-s="aegean" style="--c:#0d5c8c" aria-pressed="true">Aegean</button>
+    <button type="button" data-s="sunset" style="--c:#ff9b5e" aria-pressed="false">Sunset</button>
+    <button type="button" data-s="olive" style="--c:#5d6b1f" aria-pressed="false">Olive</button>
+    <button type="button" data-s="dark" style="--c:#10151f" aria-pressed="false">NetSurfer Dark</button>
+    <button type="button" data-s="retro" style="--c:#b5b5b5" aria-pressed="false">Grey NS marble</button>
+    <button type="button" data-s="blue" style="--c:#9cc3dc" aria-pressed="false">Blue-sea NS marble</button>
+  </div>
+  <img id="shot" src="aegean.webp" width="1580" height="988" alt="NetSurfer 4, Aegean">
+</div></section>
+
 <section class="band story"><div class="in">
   <div class="year">1999</div>
   <div>
     <h2><span lang="en">A Greek browser from the early web</span><span lang="el">Ένας ελληνικός browser από τα πρώτα χρόνια του web</span></h2>
-    <p><span lang="en">NetSurfer began in 1999 and reached version 3 in the early 2000s. In 2026 it was rebuilt from the start, with its marble, its WebInfo panel and its MiniBrowser still there.</span><span lang="el">Ο NetSurfer ξεκίνησε το 1999 και έφτασε στην έκδοση 3 στις αρχές του 2000. Το 2026 ξαναφτιάχτηκε από την αρχή, με το μάρμαρο, το WebInfo και τον MiniBrowser ακόμα στη θέση τους.</span></p>
+    <p><span lang="en">NetSurfer began in 1999 and reached version 3 in the early 2000s. In 2026 it was rebuilt from the start, with its WebInfo panel and its MiniBrowser still there.</span><span lang="el">Ο NetSurfer ξεκίνησε το 1999 και έφτασε στην έκδοση 3 στις αρχές του 2000. Το 2026 ξαναφτιάχτηκε από την αρχή, με το WebInfo και τον MiniBrowser ακόμα στη θέση τους.</span></p>
   </div>
 </div></section>
 
@@ -209,7 +244,7 @@ footer a, .love { padding: 6px 0; } .love { margin-left: auto; } .love [aria-hid
   <a href="/mail/">NetSurfer Mail</a>
   <a href="https://netsurferbrowser.com/donate/"><span lang="en">Support NetSurfer</span><span lang="el">Στηρίξτε τον NetSurfer</span></a>
   <a href="https://github.com/stargazerwna/netsurferbrowser/releases"><span lang="en">All versions</span><span lang="el">Όλες οι εκδόσεις</span></a>
-  <span class="dim" style="padding:6px 0">© 1999–2026 <span lang="en">Leonidas Papadopoulos</span><span lang="el">Λεωνίδας Παπαδόπουλος</span></span>
+  <span class="dim" style="padding:6px 0">© 1999–2027 <span lang="en">Leonidas Papadopoulos</span><span lang="el">Λεωνίδας Παπαδόπουλος</span></span>
   <span class="love"><span lang="en">Made with love in Greece</span><span lang="el">Φτιαγμένος με αγάπη στην Ελλάδα</span> <span aria-hidden="true">♥</span></span>
 </div></footer>
 
