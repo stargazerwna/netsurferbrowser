@@ -131,3 +131,9 @@ To try the setup without touching the computer: `netsurfer4setup.exe /test <fold
 ## License
 
 You may read, study, compile and change the source for non-commercial purposes. You may not distribute changed versions or use the NetSurfer name and logo without written permission. This is a source-available license, not an open source one: see [LICENSE.md](LICENSE.md). The components by others, such as the WebView2 SDK and .NET, are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Update that file when their versions change.
+
+
+## Υποστήριξη
+
+Το NetSurfer είναι δωρεάν. Αν σου φάνηκε χρήσιμο, μπορείς να
+[με κεράσεις έναν καφέ](https://ko-fi.com/stargazerwna).
