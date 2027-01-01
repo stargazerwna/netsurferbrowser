@@ -28,7 +28,7 @@ public sealed record SiteSettings(string Origin, IReadOnlyDictionary<string, boo
 }
 
 /// <summary>The built-in pages, served to the browser from https://netsurfer.internal/. They contain no scripts.</summary>
-public sealed class Pages(Lang lang, Settings settings, History history, Func<IReadOnlyList<Bookmark>> bookmarks, string user, string version, Theme? theme = null, Func<IReadOnlyList<Link>>? quickLinks = null)
+public sealed class Pages(Lang lang, Settings settings, History history, Func<IReadOnlyList<Bookmark>> bookmarks, string user, string version, Theme? theme = null, Func<IReadOnlyList<Link>>? quickLinks = null, Func<IReadOnlyList<StartLink>>? startLinks = null)
 {
     readonly Theme _theme = theme ?? Theme.BuiltIn[0];
 
@@ -42,13 +42,13 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
     string T(string key) => E(lang.Plain(key));
 
     /// <summary>Returns null for an address that has no page.</summary>
-    public string? Render(string url)
+    public string? Render(string url, bool isPrivate = false)
     {
         var uri = new Uri(url);
         var q = Query(uri.Query);
         return uri.AbsolutePath.Trim('/').ToLowerInvariant() switch
         {
-            "" or "start" => StartPage(),
+            "" or "start" => StartPage(isPrivate),
             "blank" => "<!DOCTYPE html><title></title>",
             "history" => HistoryPage(q.GetValueOrDefault("q", "")),
             "bookmarks" => BookmarksPage(),
@@ -171,12 +171,14 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
 
     /// <summary>NetSurfer's own page about donations, so that the service behind it can change without an update.</summary>
     public const string SupportUrl = "https://netsurferbrowser.com/donate/";
+    /// <summary>NetSurfer's own links for the start page, as the last copy of the file on the web site has them.</summary>
+    IEnumerable<string> OwnLinks => (startLinks?.Invoke() ?? StartLinks.BuiltIn).Select(l => $"<a href=\"{E(l.Url)}\">{E(l.Title(lang.Code))}</a>");
     string SupportLink => $"<a href=\"{SupportUrl}\">{T("x.support")}</a>";
 
-    string StartPage() => _theme.Classic == null ? ModernStartPage() : ClassicStartPage();
+    string StartPage(bool isPrivate) => _theme.Classic == null ? ModernStartPage(isPrivate) : ClassicStartPage(isPrivate);
 
     /// <summary>A search box over tiles for the user's own pages, like the speed dial of other browsers.</summary>
-    string ModernStartPage()
+    string ModernStartPage(bool isPrivate)
     {
         string Tile(string url, string title, string tip)
         {
@@ -185,16 +187,16 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
         }
         var pages = (quickLinks?.Invoke() ?? []).Select(x => (x.Url, Title: x.Name, x.Tip)).Concat(bookmarks().Where(b => !b.IsFolder && !b.IsSeparator).Select(b => (b.Url, b.Title, Tip: b.Comment)))
             .Where(x => AddressResolver.IsWeb(x.Url)).DistinctBy(x => x.Url.TrimEnd('/')).Take(18).ToList();
-        var recent = history.Newest.Take(6).Select(e => $"<li>{Anchor(e.Url, e.Title)} <small>{E(new Uri(e.Url).Host)}</small></li>").ToList();
+        var recent = (isPrivate ? [] : history.Newest).Take(6).Select(e => $"<li>{Anchor(e.Url, e.Title)} <small>{E(new Uri(e.Url).Host)}</small></li>").ToList();
         bool picture = _theme.Picture.Length > 0;
         return Shell("NetSurfer", $"""
             <main><header><img src="/asset/netsurfer.webp" alt="NetSurfer" width=150 height=150></header>
-            {ProtectionNotice}
+            {(isPrivate ? PrivateNotice : "")}{ProtectionNotice}
             <form action="/go"><input name=q autofocus autocomplete=off aria-label="{T("x.startBox")}" placeholder="{T("x.startBox")}"><button>GoNet!</button></form>
             <p class=dim>{E(string.Format(CultureInfo.InvariantCulture, lang["x.searchWith"], settings.SearchEngine))}</p>
             <nav class=tiles aria-label="{T("f0mnuBmk0")}">{string.Concat(pages.Select(p => Tile(p.Url, p.Title, p.Tip)))}</nav>
+            <nav class=own aria-label="NetSurfer">{string.Concat(OwnLinks)}</nav>
             {(recent.Count == 0 ? "" : $"<section><h2>{T("x.recent")}</h2><ul>{string.Concat(recent)}</ul><p><a href=\"/history\">{T("x.all")}</a></p></section>")}
-            <p class=dim><small>{SupportLink}</small></p>
             </main>
             """, $$"""
             {{(picture ? "body { background: var(--bg) url(/theme-picture) center / cover fixed; } main { background: color-mix(in srgb, var(--bg) 82%, transparent); padding: 24px; border-radius: calc(var(--r) * 2); }" : "")}}
@@ -205,10 +207,11 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
             .tile:hover { text-decoration: none; color: var(--fg); border-color: var(--btn); } .tile img { border-radius: 6px; }
             .tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
             section { margin: 30px 0 20px; } section ul { list-style: none; padding: 0; } li { margin: 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } small { margin-left: 8px; }
+            .own { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 24px 0 0; } .own a { padding: 6px 14px; background: var(--card); border: 1px solid transparent; border-radius: calc(var(--r) * 1.4); font-size: 13px; } .own a:hover { text-decoration: none; border-color: var(--btn); }
             """ + NoticeCss);
     }
 
-    string ClassicStartPage()
+    string ClassicStartPage(bool isPrivate)
     {
         var recent = history.Newest.Take(8).Select(e => $"<li>{Anchor(e.Url, e.Title)}</li>").ToList();
         var marks = bookmarks().Where(b => !b.IsFolder && !b.IsSeparator).Take(8).Select(b => $"<li>{Anchor(b.Url, b.Title, b.Comment)}</li>").ToList();
@@ -216,12 +219,12 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
             $"<section><h2>{title}</h2>{(items.Count > 0 ? $"<ul>{string.Concat(items)}</ul>" : $"<p class=dim>{none}</p>")}<p>{more}</p></section>";
         // Arranged like the first page of NetSurfer2000: a sand-coloured strip, a sea-blue column and the big picture.
         return Shell("NetSurfer", $"""
-            <header><b>&#123;{T("x.welcome")}&#125;</b> == [ <a href="/help">{T("f0mnuView17")}</a> | <a href="/releases">{T("f0mnuHelp2")}</a> | <a href="/about">{T("x.about")}</a> | {SupportLink} ]</header>
+            <header><b>&#123;{T("x.welcome")}&#125;</b> == [ <a href="/help">{T("f0mnuView17")}</a> | <a href="/releases">{T("f0mnuHelp2")}</a> | <a href="/about">{T("x.about")}</a> | {string.Join(" | ", OwnLinks)} ]</header>
             <main><aside><img src="/asset/cyber.gif" alt="" width=100 height=100>
             {Box(T("f0mnuBmk0"), marks, T("x.noBookmarks"), $"<a href=\"/bookmarks\">{T("x.all")}</a>")}
-            {Box(T("x.recent"), recent, T("x.noHistory"), $"<a href=\"/history\">{T("x.all")}</a>")}
+            {(isPrivate ? "" : Box(T("x.recent"), recent, T("x.noHistory"), $"<a href=\"/history\">{T("x.all")}</a>"))}
             </aside><article><img src="/asset/netsurfer.webp" alt="NetSurfer" width=230 height=230>
-            {ProtectionNotice}
+            {(isPrivate ? PrivateNotice : "")}{ProtectionNotice}
             <form action="/go"><input name=q autofocus autocomplete=off aria-label="{T("x.startBox")}" placeholder="{T("x.startBox")}"><button>GoNet!</button></form>
             <p>{E(string.Format(CultureInfo.InvariantCulture, lang["x.searchWith"], settings.SearchEngine))}</p></article></main>
             """, """
@@ -362,8 +365,12 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
 
     string ProtectionNotice => settings.ProtectionSeen ? "" : $"<aside class=\"notice{(_theme.Classic == null ? "" : " old")}\"><b>{T("x.prot.t")}</b><p>{T("x.prot")}</p><p>{SmartScreenNotice}</p><a class=ok href=\"nic:protection.seen\">{T("x.ok")}</a></aside>";
 
+    /// <summary>On the start page of a private window: what is not kept, and what does not run there.</summary>
+    string PrivateNotice => $"<aside class=\"notice private\"><b>{T("x.priv.t")}</b><p>{T("x.priv.kept")}</p><p>{T("x.priv.ext")}{(settings.StrictTracking ? " " + T("x.priv.track") : "")}</p></aside>";
+
     const string NoticeCss = """
          .notice { box-sizing: border-box; width: auto; max-width: 620px; margin: 0 auto 20px; padding: 14px 18px; text-align: left; background: var(--card, var(--bg)); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r); } .notice p { margin: 8px 0; } .notice a { color: var(--link); }
+         .notice.private { background: #4b2380; color: #fff; border-color: #9a6ad6; } .notice.private b { font-size: 1.25em; }
          .notice.old { background: #fffff4; color: #000; border: 1px solid #000080; } .notice.old a:not(.ok) { color: #0000c0; text-decoration: underline; }
          .notice .ok { display: inline-block; margin-top: 4px; padding: 5px 18px; font-weight: bold; border: 1px solid var(--btnline); border-radius: var(--r); background: var(--btn); color: var(--btnfg); }
         """;

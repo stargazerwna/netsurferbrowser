@@ -247,6 +247,27 @@ public class CoreTests
     }
 
     [Fact]
+    public void LinksOfTheStartPage()
+    {
+        static string Link(string en, string url, string el = "") => $$"""{"en":"{{en}}","el":"{{el}}","url":"{{url}}"}""";
+        static string Json(params string[] links) => $$"""{"links":[{{string.Join(",", links)}}]}""";
+        const string good = "https://netsurferbrowser.com/mail/";
+        Assert.Equal([new StartLink("Mail", "Αλληλογραφία", good), new StartLink("B", "B", "https://netsurferbrowser.com/b")],
+            StartLinks.Parse(Json(Link("Mail", good, "Αλληλογραφία"), Link("B", "https://netsurferbrowser.com/b"), Link("Again", good))));
+        foreach (var bad in new[] { "", "<html>", "[]", "{}", """{"links":"x"}""", """{"links":[1,null,{"en":5,"url":6}]}""", Json(), Json(Link("", good)), Json(Link(new string('a', 41), good)), Json(Link(@"a\u202eb", good)), Json(Link(@"a\nb", good)),
+            Json(Link("a", "http://netsurferbrowser.com/")), Json(Link("a", "https://evil.com/")), Json(Link("a", "https://netsurferbrowser.com.evil.com/")), Json(Link("a", "https://x@netsurferbrowser.com/")), Json(Link("a", "https://netsurferbrowser.com:8443/")),
+            Json(Link("a", "javascript:alert(1)")), Json(Link("a", "nic:options")), Json(Link("a", "/mail/")), Json(Link("a", good)) + new string(' ', StartLinks.MaxSize) })
+            Assert.Throws<FormatException>(() => StartLinks.Parse(bad));
+        Assert.Equal(StartLinks.MaxLinks, StartLinks.Parse(Json([.. Enumerable.Range(0, 20).Select(i => Link("a", $"{good}{i}"))])).Count);
+        foreach (var theme in new[] { Theme.BuiltIn.First(t => t.Classic == null), Theme.BuiltIn.First(t => t.Classic != null) })
+            foreach (var code in new[] { "en", "el" })
+            {
+                var html = new Pages(new Lang(code), new Settings(), new History(null), () => [], "Leo", "4", theme).Render(AddressResolver.InternalBase + "start")!;
+                foreach (var l in StartLinks.BuiltIn) Assert.Contains($"<a href=\"{l.Url}\">{System.Net.WebUtility.HtmlEncode(l.Title(code))}</a>", html);
+            }
+    }
+
+    [Fact]
     public void CommandLines()
     {
         Assert.Equal(new CommandLine("http://a.com", "Leo P", false, false, null), CommandLine.Parse(["-u", "http://a.com", "-p", "Leo P"]));

@@ -81,6 +81,68 @@ public class WindowTests(UiHost ui) : IClassFixture<UiHost>
         await Loaded(w, "/child");
     });
 
+    /// <summary>A private window says so in its title, next to the Location box and on its start page, in every look and language.</summary>
+    [Theory]
+    [InlineData("NetSurfer Light", "en", "Private window")]
+    [InlineData("NetSurfer Dark", "el", "Ιδιωτικό παράθυρο")]
+    [InlineData("Grey NS marble", "en", "Private window")]
+    [InlineData("Grey NS marble", "el", "Ιδιωτικό παράθυρο")]
+    public Task PrivateWindowsSaySo(string theme, string lang, string label) => ui.Run(async () =>
+    {
+        var old = ui.App.Settings.Theme;
+        try
+        {
+            ui.App.Settings.Language = lang;
+            ui.App.Settings.ProtectionSeen = true;
+            ui.App.UseTheme(theme);
+            ui.App.ApplySettings();
+            ui.App.History.Visit("https://seen-before.test/", "Seen before", DateTime.Now);
+            var normal = await ui.Open("netsurfer:start");
+            Assert.Empty(normal.ExtensionBar.Items.OfType<PrivateBadge>());
+            const string Body = "document.body.innerText";
+            Assert.DoesNotContain(lang == "en" ? "private window" : "ιδιωτικό", await Js(normal.ActiveTab!.Core!, Body));
+            Assert.Contains("Seen before", await Js(normal.ActiveTab.Core!, Body));
+
+            var w = await ui.Open("netsurfer:start", true);
+            await Task.Delay(300);
+            Assert.EndsWith($"({label})", w.Text);
+            var text = await Js(w.ActiveTab!.Core!, Body);
+            Assert.Contains(lang == "en" ? "This is a private window" : "Αυτό είναι ένα ιδιωτικό παράθυρο", text);
+            Assert.Equal(label, w.ExtensionBar.Items.OfType<PrivateBadge>().Single().Text);
+            Assert.Contains("uBlock Origin Lite", text);
+            Assert.DoesNotContain("Seen before", text);
+            await ui.Shot(w, $"private-{theme[^4..]}-{lang}");
+            // The label stays on every page, and in the smallest window.
+            w.Navigate(ui.Site + "one");
+            await Loaded(w, "/one");
+            w.Size = w.MinimumSize;
+            await Task.Delay(300);
+            await ui.Shot(w, $"private-small-{theme[^4..]}-{lang}");
+            var badge = w.ExtensionBar.Items.OfType<PrivateBadge>().Single();
+            Assert.Equal((label.Split(' ')[0], true, false), (badge.Text, badge.Visible, badge.IsOnOverflow));
+            Assert.True(w.ClientRectangle.Contains(w.RectangleToClient(w.ExtensionBar.RectangleToScreen(badge.Bounds))));
+        }
+        finally { ui.App.Settings.Language = "en"; ui.App.UseTheme(old); ui.App.ApplySettings(); }
+    });
+
+    /// <summary>What the start page of a private window promises: cookies are gone when all private windows are closed.</summary>
+    [Fact]
+    public Task PrivateCookiesEndWithTheWindows() => ui.Run(async () =>
+    {
+        var normal = await ui.Open(ui.Site + "one");
+        var a = await ui.Open(ui.Site + "one", true);
+        await Js(a.ActiveTab!.Core!, "document.cookie = 'secret=1; max-age=9999', localStorage.secret = '1'");
+        var b = await ui.Open(ui.Site + "one", true);
+        const string What = "(document.cookie.includes('secret') ? 'cookie ' : '') + (localStorage.secret ? 'storage' : '')";
+        Assert.Equal("cookie storage", await Js(b.ActiveTab!.Core!, What));
+        Assert.Equal("", await Js(normal.ActiveTab!.Core!, What));
+        a.Close();
+        b.Close();
+        await Task.Delay(1500);
+        var c = await ui.Open(ui.Site + "one", true);
+        Assert.Equal("", await Js(c.ActiveTab!.Core!, What));
+    });
+
     [Fact]
     public Task PrivateWindowLeavesNoHistory() => ui.Run(async () =>
     {
@@ -168,6 +230,12 @@ public class WindowTests(UiHost ui) : IClassFixture<UiHost>
         var asked = new List<string>();
         string? run = null;
         u.Address = ui.Site + "update.js";
+        u.LinksAddress = ui.Site + "links.js";
+        UiHost.Site_["/links.js"] = """{"links":[{"en":"Something <new>","url":"https://netsurferbrowser.com/new/"}]}""";
+        ui.App.Settings.CheckForUpdates = false;
+        await u.CheckAsync(false);
+        Assert.Same(StartLinks.BuiltIn, ui.App.OwnLinks);
+        ui.App.Settings.CheckForUpdates = true;
         u.Run = f => run = f;
         async Task Offer(string version, byte[] file, bool yes)
         {
@@ -177,6 +245,10 @@ public class WindowTests(UiHost ui) : IClassFixture<UiHost>
         }
         await Offer(Updates.Current.ToString(), [1, 2, 3], true);
         Assert.Empty(asked);
+        // The links of the start page came along, and a bad file does not take them away.
+        string Start() => ui.App.Pages.Render(AddressResolver.InternalBase + "start")!;
+        Assert.Contains("<a href=\"https://netsurferbrowser.com/new/\">Something &lt;new&gt;</a>", Start());
+        UiHost.Site_["/links.js"] = "<html>not found</html>";
         Assert.InRange(ui.App.Settings.NextUpdateCheck, DateTime.UtcNow.AddHours(23), DateTime.UtcNow.AddHours(25));
         await Offer("99.0.0", [1, 2, 3], false);
         Assert.Equal((1, null), (asked.Count, run));
@@ -186,6 +258,7 @@ public class WindowTests(UiHost ui) : IClassFixture<UiHost>
         Assert.Null(run);
         await Offer("99.0.0", [1, 2, 3], true);
         Assert.Equal([1, 2, 3], File.ReadAllBytes(run!));
+        Assert.Contains("https://netsurferbrowser.com/new/", Start());
         Directory.Delete(Path.GetDirectoryName(run!)!, true);
     });
 

@@ -34,6 +34,7 @@ sealed class NsApp : ApplicationContext
         Icons = new SiteIcons(PathOf("Icons"), () => Settings.HistoryDays > 0);
         Extensions = new Extensions(this, PathOf("Extensions"), PathOf("extensions.json"));
         Updates = new Updates(this);
+        OwnLinks = LoadOwnLinks();
         Sync = new OnlineSync(this, PathOf("bookmark-sync.json"), PathOf("Bookmark backups"));
         Skin = MakeSkin();
         Pages = MakePages();
@@ -68,7 +69,23 @@ sealed class NsApp : ApplicationContext
     public event Action? BookmarksChanged, LinksChanged, SettingsChanged;
 
     string PathOf(string name) => Path.Combine(_folder, name);
-    Pages MakePages() => new(Lang, Settings, History, () => Bookmarks, UserName, FullVersion, Skin.Theme, () => Links);
+    Pages MakePages() => new(Lang, Settings, History, () => Bookmarks, UserName, FullVersion, Skin.Theme, () => Links, () => OwnLinks);
+
+    /// <summary>NetSurfer's own links on the start page.</summary>
+    public IReadOnlyList<StartLink> OwnLinks { get; private set; }
+
+    IReadOnlyList<StartLink> LoadOwnLinks()
+    {
+        try { return StartLinks.Parse(File.ReadAllText(PathOf("start-links.json"))); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException) { return StartLinks.BuiltIn; }
+    }
+
+    /// <summary>Takes the file from the web site and keeps it for the next start. A bad file changes nothing.</summary>
+    public void SetOwnLinks(string json)
+    {
+        OwnLinks = StartLinks.Parse(json);
+        SafeFile.Write(PathOf("start-links.json"), json);
+    }
 
     // ---- Themes ----
 
@@ -398,7 +415,7 @@ sealed class NsApp : ApplicationContext
         core.WebResourceRequested += (_, e) =>
         {
             if (e.Request.Uri.StartsWith(AddressResolver.InternalBase + "ext/", StringComparison.Ordinal)) ExtensionRequest(env, e);
-            else if (AddressResolver.IsInternal(e.Request.Uri)) e.Response = InternalResponse(env, e.Request.Uri);
+            else if (AddressResolver.IsInternal(e.Request.Uri)) e.Response = InternalResponse(env, e.Request.Uri, isPrivate);
             else if (blockingPictures && e.ResourceContext == CoreWebView2WebResourceContext.Image)
                 e.Response = env.CreateWebResourceResponse(null, 403, "Pictures are off", "");
         };
@@ -459,7 +476,7 @@ sealed class NsApp : ApplicationContext
         _ui.Post(_ => { try { Send(Extensions.Reply(what, origin, body)); } finally { wait.Complete(); } }, null);
     }
 
-    CoreWebView2WebResourceResponse InternalResponse(CoreWebView2Environment env, string url)
+    CoreWebView2WebResourceResponse InternalResponse(CoreWebView2Environment env, string url, bool isPrivate)
     {
         var path = new Uri(url).AbsolutePath;
         const string common = "Cross-Origin-Resource-Policy: same-origin\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n";
@@ -477,7 +494,7 @@ sealed class NsApp : ApplicationContext
             return Skin.Theme.Picture.Length == 0 || !File.Exists(file) ? env.CreateWebResourceResponse(null, 404, "Not Found", "")
                 : env.CreateWebResourceResponse(new MemoryStream(File.ReadAllBytes(file)), 200, "OK", common + $"Content-Type: image/{Path.GetExtension(file).TrimStart('.').Replace("jpg", "jpeg")}\r\nCache-Control: no-store");
         }
-        var html = Pages.Render(url);
+        var html = Pages.Render(url, isPrivate);
         bool found = html != null;
         html ??= Pages.ErrorPage(url, LoadError.NoSuchPage, 404);
         return env.CreateWebResourceResponse(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(html)), found ? 200 : 404, found ? "OK" : "Not Found",

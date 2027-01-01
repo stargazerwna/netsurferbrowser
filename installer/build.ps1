@@ -59,8 +59,9 @@ try {
     $ndf = $ndf.Replace('@SIZE@', ($ndf.Length - 6 + 3).ToString())
     if ($ndf.Length -lt 100 -or $ndf.Length -gt 999) { throw 'updchk.ndf has a size that does not have three digits' }
     [IO.File]::WriteAllText("$out\updchk.ndf", $ndf, [Text.Encoding]::ASCII)
-    # Cloudflare keeps an .exe for hours. The version in the address makes every new installer a new file for it.
-    $json = [ordered]@{ version = "$version"; url = "https://netsurferbrowser.com/browser/download/netsurfer4setup.exe?v=$version"; sha256 = (Get-FileHash $setup -Algorithm SHA256).Hash }
+    # Cloudflare keeps an .exe for hours. A part of the hash in the address makes every new installer a new file for it, also with the same version.
+    $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
+    $json = [ordered]@{ version = "$version"; url = "https://netsurferbrowser.com/browser/download/netsurfer4setup.exe?v=$version-$($hash.Substring(0, 8))"; sha256 = $hash }
     [IO.File]::WriteAllText("$out\netsurfer4.json", ($json | ConvertTo-Json), [Text.Encoding]::ASCII)
     "Ready to upload, version ${version}: $out"
 }

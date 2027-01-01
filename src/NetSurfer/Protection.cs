@@ -96,7 +96,11 @@ sealed class Guard
     readonly List<(string Url, long At)> _times = [];
     /// <summary>The http address that is being tried over https now.</summary>
     string? _instead;
-    string _next = "";
+    /// <summary>
+    /// What NetSurfer opened itself, with the http address that an https one stands for. The engine reports a start a moment later,
+    /// and when addresses follow each other quickly, the start of an older one can come after the next was opened.
+    /// </summary>
+    readonly List<(string Url, string? Http, long At)> _expected = [];
     /// <summary>What to do when the navigation that was stopped has ended.</summary>
     Action? _then;
     ulong _current;
@@ -200,11 +204,15 @@ sealed class Guard
     }
 
     /// <summary>The user typed an address without http or https, and this is the one that is opened next.</summary>
-    public void Assumed(string https) => Expect("http" + https["https".Length..], https);
+    public void Assumed(string https) => Expect(https, "http" + https["https".Length..]);
 
     public void Forget() => _instead = null;
 
-    void Expect(string http, string https) => (_instead, _next) = (http, https);
+    void Expect(string url, string? http = null)
+    {
+        if (http != null) _instead = http;
+        _expected.Add((url, http, Environment.TickCount64));
+    }
 
     /// <summary>Call first when a navigation starts. True when another address is opened in its place.</summary>
     public bool Starting(CoreWebView2NavigationStartingEventArgs e)
@@ -212,8 +220,10 @@ sealed class Guard
         _current = e.NavigationId;
         if (!e.IsRedirected)
         {
-            if (!Same(e.Uri, _next)) { _instead = null; _tried.Clear(); }
-            _next = "";
+            _expected.RemoveAll(x => Environment.TickCount64 - x.At > 10000);
+            int i = _expected.FindLastIndex(x => Same(x.Url, e.Uri));
+            _instead = i < 0 ? null : _expected[i].Http;
+            if (i < 0) _tried.Clear(); else _expected.RemoveAt(i);
         }
         _main = e.Uri;
         // More than one can be on its way when addresses follow each other quickly.
@@ -232,8 +242,7 @@ sealed class Guard
         _replaced.Add(e.NavigationId);
         if (!upgrade)
         {
-            _next = wanted;
-            _then = () => _core.Navigate(wanted);
+            _then = () => { Expect(wanted); _core.Navigate(wanted); };
             return true;
         }
         var uri = new Uri(wanted);
@@ -283,8 +292,8 @@ sealed class Guard
         ulong before = _current;
         bool local = await _app.IsLocalNameAsync(new Uri(http).Host);
         if (_current != before) return; // something else was opened meanwhile
-        if (local) { _next = http; Later(() => _core.Navigate(http)); return; }
-        Later(() => { Expect(http, https); _core.Navigate(https); });
+        if (local) { Later(() => { Expect(http); _core.Navigate(http); }); return; }
+        Later(() => { Expect(https, http); _core.Navigate(https); });
         await Task.Delay(Patience);
         Later(() => { if (_instead == http) Ask(http, false); });
     }

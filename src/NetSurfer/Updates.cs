@@ -13,12 +13,12 @@ sealed class Updates(NsApp app)
     static readonly HttpClient Http = MakeClient();
     static HttpClient MakeClient()
     {
-        var c = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(20) };
+        var c = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(20), MaxResponseContentBufferSize = 64 * 1024 }; // the limit is for the small files, not for the installer
         c.DefaultRequestHeaders.UserAgent.ParseAdd($"NSBR/{NsApp.Version}");
         return c;
     }
 
-    internal string Address = UpdateInfo.Address;
+    internal string Address = UpdateInfo.Address, LinksAddress = StartLinks.Address;
     /// <summary>For tests: answers the question and takes the installer.</summary>
     internal Func<UpdateInfo, bool>? Answer;
     internal Action<string>? Run;
@@ -40,6 +40,7 @@ sealed class Updates(NsApp app)
         try
         {
             app.Settings.NextUpdateCheck = DateTime.UtcNow.AddDays(1);
+            if (app.Settings.CheckForUpdates) await ReadLinksAsync();
             UpdateInfo info;
             using (var stop = new CancellationTokenSource(TimeSpan.FromSeconds(20))) info = UpdateInfo.Parse(await Http.GetStringAsync(Address, stop.Token), Address);
             if (info.Version <= Current)
@@ -58,6 +59,17 @@ sealed class Updates(NsApp app)
             if (asked) Say($"{l["x.upd.failed"]}\n\n{e.Message}", MessageBoxIcon.Warning);
         }
         finally { _busy = false; }
+    }
+
+    /// <summary>The links of the start page come along with the daily check, so that opening the start page itself asks the site for nothing.</summary>
+    async Task ReadLinksAsync()
+    {
+        try
+        {
+            using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            app.SetOwnLinks(await Http.GetStringAsync(LinksAddress, stop.Token));
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or FormatException or OperationCanceledException or UnauthorizedAccessException) { }
     }
 
     IWin32Window? Owner => app.LastWindow ?? app.Windows.LastOrDefault();

@@ -145,6 +145,7 @@ test installs an extension from the Chrome Web Store into a temporary profile. S
 | `download\netsurfer4web.exe` | a small installer that downloads the big one, for AutoUpdate of NetSurfer III |
 | `updchk.ndf` | tells NetSurfer III about the new version |
 | `netsurfer4.json` | tells NetSurfer 4 about the new version (CyberStar > AutoUpdate, and once a day) |
+| `start-links.json` | NetSurfer's own links on the start page. Not made by the script. NetSurfer 4 reads it with the daily check; the rules are in `src\NetSurfer.Core\StartLinks.cs` |
 | `support\extra\index.html` | the notice in the WebInfo panel of NetSurfer III |
 
 `dist\upload\donate` goes to `/donate/`, where the Support NetSurfer links lead.
