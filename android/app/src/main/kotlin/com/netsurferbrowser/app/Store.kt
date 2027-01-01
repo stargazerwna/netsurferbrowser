@@ -6,15 +6,19 @@ import android.util.AtomicFile
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import kotlin.concurrent.thread
 
 class App : Application() {
     lateinit var store: Store private set
-    override fun onCreate() { super.onCreate(); store = Store(this) }
+    override fun onCreate() { super.onCreate(); if (!SealActivity.isOwnProcess()) { store = Store(this); thread { store.filters } } }
 }
 
 data class Visit(val url: String, val title: String, val time: Long, val count: Int)
 data class SavedTab(val url: String, val title: String)
+/** What the user may choose for one site: pages without encryption, and no blocking of advertisements. */
+enum class SiteChoice { PLAIN, UNPROTECTED }
 
 /** Everything that NetSurfer keeps on the phone. The lists never change in place, so any thread may read them. */
 class Store(private val context: Context) {
@@ -38,12 +42,35 @@ class Store(private val context: Context) {
     var barAtBottom by flag("barAtBottom", false)
     var blockTrackers by flag("blockTrackers", true)
     var blockCookies by flag("blockCookies", true)
+    var httpsFirst by flag("httpsFirst", true)
+    var cleanLinks by flag("cleanLinks", true)
+    var privacyControl by flag("privacyControl", true)
     var darkPages by flag("darkPages", false)
     var restoreTabs by flag("restoreTabs", true)
     var checkUpdates by flag("checkUpdates", true)
     var nextUpdateCheck: Long
         get() = prefs.getLong("nextUpdateCheck", 0)
         set(v) = prefs.edit().putLong("nextUpdateCheck", v).apply()
+
+    /** EasyList and EasyPrivacy. Made in the background when NetSurfer starts. */
+    val filters: Filters? by lazy { runCatching { Filters(context.assets.open("lists.txt").use { it.readBytes() }) }.getOrNull() }
+
+    // What the user chose for single sites. What is chosen in private tabs is only remembered until the last one closes.
+    private val sites = context.getSharedPreferences("sites", Context.MODE_PRIVATE)
+    private val privateSites = ConcurrentHashMap<String, Boolean>()
+    private fun key(what: SiteChoice, host: String) = what.name + " " + host.lowercase().removePrefix("www.")
+    fun isException(what: SiteChoice, host: String, private: Boolean) = key(what, host).let { (if (private) privateSites[it] else null) ?: sites.contains(it) }
+    fun setException(what: SiteChoice, host: String, private: Boolean, on: Boolean) {
+        val k = key(what, host)
+        if (private) privateSites[k] = on else sites.edit().apply { if (on) putBoolean(k, true) else remove(k) }.apply()
+    }
+    fun forgetPrivateSites() = privateSites.clear()
+    fun forgetSites() = sites.edit().clear().apply()
+
+    /** NetSurfer's own links on the start page. The saved copy of the file on the web site is read with the same care as a new one. */
+    @Volatile var links: List<StartLink> = load("start-links.json")?.let(StartLink::parse) ?: StartLink.builtIn
+        private set
+    fun saveLinks(text: String) { links = StartLink.parse(text) ?: return; write("start-links.json") { text } }
 
     @Volatile var bookmarks: List<Bookmark> = load("bookmarks.csr")?.let { runCatching { Bookmarks.readCsr(it) }.getOrNull() } ?: listOf(
         Bookmark(title = "NetSurfer", url = "https://netsurferbrowser.com/"),

@@ -66,6 +66,24 @@ object Address {
         return b[0] == 127 || b[0] == 10 || (b[0] == 192 && b[1] == 168) || (b[0] == 172 && b[1] in 16..31)
     }
 
+    /** At home or at work, where sites seldom have a certificate. */
+    fun isNear(h: String) = isLocal(h) || octets(h)?.let { it[0] == 169 && it[1] == 254 } == true || h.startsWith("[") && Regex("^\\[(::1]|f([cd][0-9a-f]{2}|e[89ab][0-9a-f]):)", RegexOption.IGNORE_CASE).containsMatchIn(h) ||
+        h.none { it == '.' || it == ':' } || Regex("\\.(local|lan|home|internal|home\\.arpa)$", RegexOption.IGNORE_CASE).containsMatchIn(h)
+
+    private val shared = setOf("co", "com", "org", "net", "gov", "edu", "ac", "gr")
+    /** The registered name of a host, near enough without the list of all public suffixes. */
+    fun site(host: String): String {
+        val p = host.split('.')
+        if (octets(host) != null) return host
+        return p.takeLast(if (p.size > 2 && p.last().length == 2 && p[p.size - 2] in shared) 3 else 2).joinToString(".")
+    }
+
+    /** Cookies of other sites are blocked. Downloads from Google Drive and the sign-in of Microsoft's offices fail without them, so these pages are spared. */
+    fun needsCookies(url: String): Boolean {
+        val h = host(url).lowercase()
+        return url.startsWith("https://", true) && (h == "drive.google.com" || h == "docs.google.com" || listOf("live.com", "microsoft.com", "office.com", "office365.com", "outlook.com", "sharepoint.com").any { h == it || h.endsWith(".$it") })
+    }
+
     fun host(url: String?): String {
         if (url == null || !isWeb(url)) return ""
         return try { URI(url).host } catch (_: Exception) { null }

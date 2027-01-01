@@ -88,9 +88,20 @@ When a page can't be loaded, NetSurfer shows its own page with the logo of netsu
 
 ## Android
 
-`android` holds NetSurfer for Android, a first preview for Android 8 and newer. It is written in Kotlin with plain Android views, and pages open in the phone's own Chromium engine, Android System WebView.
-It has tabs and private tabs, bookmarks with import of `.csr` and HTML files, the search engines and themes of the Windows version, blocking of known trackers, and English and Greek.
-Android System WebView has no extensions, so there is no CipherSeal or Litewarden. The user agent ends in `NSBR/` too.
+`android` holds NetSurfer for Android, a beta for Android 8 and newer. It is written in Kotlin with plain Android views, and pages open in the phone's own Chromium engine, Android System WebView.
+It has tabs and private tabs, bookmarks with import of `.csr` and HTML files, the search engines and themes of the Windows version, and English and Greek. The user agent ends in `NSBR/` too.
+
+On by default, each with its own switch in Settings:
+
+- Ads and trackers are blocked with EasyList and EasyPrivacy. The shield beside the address counts them and turns protection off for one site. The lists are fixed at build time. Run `android/lists.mjs` before each release to renew `lists.txt`. The places of ads are hidden in the page itself, not in frames inside it.
+- Cookies of other sites are blocked. Pages of Google Drive and of Microsoft's office sites are spared, with all cookies, because Android only knows yes or no for a whole page.
+- https is tried first, and NetSurfer asks before it opens a site without it. Addresses at home or at work, such as `192.168.1.1` or `nas.local`, open without a question.
+- Tracking codes such as `utm_source` and `fbclid` are removed from links, and links that only pass through a tracking address go straight to the page.
+- Global Privacy Control. Where the engine is too old to send its header with every request, it goes only with the addresses that NetSurfer opens itself. Scripts of pages see it in both cases.
+
+The row of NetSurfer links on the start page comes from `https://netsurferbrowser.com/browser/start-links.json`, read together with the daily update check. It can only lead to netsurferbrowser.com.
+
+The finished app also has CipherSeal. Its source is not public, so it is not in this repository. `SealActivity.kt` is the window for it, in a process of its own that web pages can't reach. A build without the folder in the environment variable `NETSURFER_SEAL` leaves CipherSeal out, menu and all.
 
 It needs JDK 17 or newer and the Android SDK (platform 36):
 
@@ -98,7 +109,7 @@ It needs JDK 17 or newer and the Android SDK (platform 36):
     ./gradlew :app:testDebugUnitTest :app:assembleDebug
 
 A release is signed with a key that is not in this repository. Without `android/key.properties` the release build stays unsigned. Every update must have the same key.
-The APK goes to `/4/` on the web site, beside the page that links to it, together with `android.json`, such as `{"versionCode":2,"versionName":"4.3-mobile-preview2"}`. The app reads that file at most once a day and tells the user when its number is higher than its own. Publish it last. On GitHub, publish an Android version only as a pre-release, because the download links of the Windows version follow the latest release.
+The APK goes to `/4/` on the web site, beside the page that links to it, together with `android.json`, such as `{"versionCode":3,"versionName":"4.4.0"}`. The app reads that file at most once a day and tells the user when its number is higher than its own. Publish it last. On GitHub, publish an Android version only as a pre-release, because the download links of the Windows version follow the latest release.
 
 ## User agent
 

@@ -62,9 +62,9 @@
     <string name="theme_auto">Αυτόματο (όπως το τηλέφωνο)</string>
     <string name="bar_bottom">Γραμμή διευθύνσεων κάτω</string>
     <string name="search_engine">Μηχανή αναζήτησης</string>
-    <string name="trackers">Αποκλεισμός γνωστών trackers</string>
-    <string name="trackers_text">Σταματά αιτήματα σε γνωστές εταιρείες διαφήμισης και παρακολούθησης. Μπορεί να χαλάσει ορισμένες τοποθεσίες.</string>
-    <string name="cookies">Αποκλεισμός cookies τρίτων</string>
+    <string name="trackers">Αποκλεισμός διαφημίσεων και ιχνηλατών</string>
+    <string name="trackers_text">Με τις λίστες EasyList και EasyPrivacy. Αν ένας ιστότοπος δεν λειτουργεί, κλείστε τον αποκλεισμό για αυτόν με την ασπίδα.</string>
+    <string name="cookies">Αποκλεισμός cookies από άλλους ιστότοπους</string>
     <string name="dark_pages">Σκούρες ιστοσελίδες</string>
     <string name="dark_pages_text">Σκουραίνει τις ανοιχτόχρωμες σελίδες όταν το θέμα είναι σκούρο</string>
     <string name="text_size">Μέγεθος κειμένου σελίδων</string>
@@ -78,7 +78,7 @@
     <string name="clear_cache">Αποθηκευμένες εικόνες και αρχεία</string>
     <string name="cleared">Τα δεδομένα περιήγησης διαγράφηκαν</string>
     <string name="about">Πληροφορίες για τον NetSurfer</string>
-    <string name="about_text">NetSurfer Browser για Android %1$s\n\nΜηχανή: %2$s\n\n© 1999–2026 Λεωνίδας Παπαδόπουλος</string>
+    <string name="about_text">NetSurfer Browser για Android %1$s\n\nΜηχανή: %2$s\n\nΑποκλεισμός με τις EasyList και EasyPrivacy (easylist.to)\n\n© 1999–2027 Λεωνίδας Παπαδόπουλος</string>
     <string name="support">Υποστηρίξτε τον NetSurfer</string>
     <string name="website">Ιστοσελίδα του NetSurfer</string>
     <string name="open">Άνοιγμα</string>
@@ -112,7 +112,7 @@
     <string name="secure">Ασφαλής σύνδεση</string>
     <string name="not_secure">Μη ασφαλής σύνδεση. Άλλοι στο δίκτυο μπορούν να τη διαβάσουν.</string>
     <string name="certificate">Πιστοποιητικό από %1$s, ισχύει έως %2$s</string>
-    <string name="blocked">Αποκλεισμένοι trackers σε αυτή τη σελίδα: %d</string>
+    <string name="blocked">Διαφημίσεις και ιχνηλάτες που αποκλείστηκαν σε αυτή τη σελίδα: %d</string>
     <string name="clear_site">Διαγραφή cookies και δεδομένων της τοποθεσίας</string>
     <string name="err_title">Η σελίδα δεν μπορεί να ανοίξει</string>
     <string name="err_host">Δεν υπάρχει τοποθεσία στη διεύθυνση %s. Ελέγξτε τη διεύθυνση.</string>
@@ -133,4 +133,17 @@
     <string name="update_later">Αργότερα</string>
     <string name="update_none">Έχετε τη νεότερη έκδοση</string>
     <string name="update_failed">Ο έλεγχος δεν πέτυχε. Δοκιμάστε ξανά αργότερα.</string>
+    <string name="seal">CipherSeal</string>
+    <string name="seal_android">Το CipherSeal χρειάζεται Android 9 ή νεότερο.</string>
+    <string name="seal_engine">Το CipherSeal χρειάζεται νεότερο Android System WebView. Ενημερώστε το από το Play Store.</string>
+    <string name="seal_long">Το επιλεγμένο κείμενο είναι πολύ μεγάλο για το CipherSeal.</string>
+    <string name="https">Πάντα ασφαλής σύνδεση (https), και ερώτηση πριν ανοίξει ιστότοπος χωρίς αυτήν</string>
+    <string name="clean_links">Καθαροί σύνδεσμοι: χωρίς κωδικούς παρακολούθησης και ενδιάμεσες ανακατευθύνσεις</string>
+    <string name="gpc">Να ζητείται από τους ιστότοπους να μην πουλούν ή μοιράζονται τα δεδομένα μου (Global Privacy Control)</string>
+    <string name="protection">Προστασία</string>
+    <string name="unprotected">Η προστασία είναι κλειστή για αυτόν τον ιστότοπο</string>
+    <string name="guard_site">Αποκλεισμός διαφημίσεων και ιχνηλατών στο %s</string>
+    <string name="plain_title">Ο ιστότοπος δεν έχει ασφαλή σύνδεση</string>
+    <string name="plain_text">Ο NetSurfer ζήτησε κρυπτογραφημένη σύνδεση (https) και δεν την πήρε. Χωρίς αυτήν, άλλοι στο δίκτυο μπορούν να διαβάσουν ή να αλλάξουν όσα βλέπετε και στέλνετε, όπως κωδικούς.</string>
+    <string name="plain_go">Άνοιγμα παρ’ όλα αυτά</string>
 </resources>

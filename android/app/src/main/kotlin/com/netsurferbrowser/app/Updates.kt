@@ -24,6 +24,33 @@ data class UpdateInfo(val code: Int, val name: String) {
     }
 }
 
+/** A link on the start page that NetSurfer's web site can change without a new version. */
+data class StartLink(val en: String, val el: String, val url: String) {
+    fun title(language: String) = if (language == "el") el else en
+
+    companion object {
+        const val FILE = "https://netsurferbrowser.com/browser/start-links.json"
+        const val LIMIT = 16_384
+        val builtIn = listOf(StartLink("NetSurfer Mail", "NetSurfer Mail", "https://netsurferbrowser.com/mail/"), StartLink("Support NetSurfer", "Στηρίξτε τον NetSurfer", "https://netsurferbrowser.com/donate/"))
+        private val address = Regex("https://netsurferbrowser\\.com([/?#][^\\s\\\\\"<>]*)?", RegexOption.IGNORE_CASE)
+
+        /** Null when the file as a whole is no good. The links can only lead to NetSurfer's own site. */
+        fun parse(text: String): List<StartLink>? = runCatching {
+            if (text.length > LIMIT) return null
+            val all = JSONObject(text).getJSONArray("links")
+            (0 until all.length()).mapNotNull { i ->
+                val o = all.opt(i) as? JSONObject ?: return@mapNotNull null
+                val en = title(o.opt("en")) ?: return@mapNotNull null
+                val el = if (o.has("el")) title(o.opt("el")) ?: return@mapNotNull null else en
+                StartLink(en, el, (o.opt("url") as? String)?.takeIf(address::matches) ?: return@mapNotNull null)
+            }.distinctBy { it.url }.take(8).ifEmpty { null }
+        }.getOrNull()
+
+        private val hidden = setOf(Character.CONTROL, Character.FORMAT, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR, Character.SURROGATE, Character.UNASSIGNED, Character.PRIVATE_USE)
+        private fun title(x: Any?) = (x as? String)?.takeIf { s -> s.isNotBlank() && s.length <= 40 && s.codePoints().noneMatch { Character.getType(it).toByte() in hidden } }
+    }
+}
+
 /** Looks on the web site for a newer version, at most once a day. It only tells: the user downloads and installs. */
 class Updates(private val a: MainActivity) {
     private val store get() = a.store
@@ -40,7 +67,9 @@ class Updates(private val a: MainActivity) {
         busy = true
         store.nextUpdateCheck = System.currentTimeMillis() + UpdateInfo.DAY
         thread(name = "updates") {
-            val info = runCatching { read() }.getOrNull()
+            val info = runCatching { read(FILE, 4096)?.let(UpdateInfo::parse) }.getOrNull()
+            // The links of the start page come along, unless the daily check is off.
+            if (store.checkUpdates) runCatching { read(StartLink.FILE, 4 * StartLink.LIMIT + 1)?.let(store::saveLinks) }
             main.post { busy = false; tell(info, asked) }
         }
     }
@@ -59,20 +88,20 @@ class Updates(private val a: MainActivity) {
 
     private fun say(text: Int) { a.dialog().setMessage(text).setPositiveButton(R.string.ok, null).show() }
 
-    private fun read(): UpdateInfo? {
-        val c = URL(FILE).openConnection() as HttpURLConnection
+    private fun read(address: String, limit: Int): String? {
+        val c = URL(address).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 10_000
             c.readTimeout = 10_000
             c.instanceFollowRedirects = false
             c.useCaches = false
             // Android's own text would name the model of the phone.
-            c.setRequestProperty("User-Agent", "NSBR/" + BuildConfig.VERSION_NAME.substringBefore('-'))
+            c.setRequestProperty("User-Agent", "NSBR/$SHORT_VERSION")
             if (c.responseCode != 200) return null
-            val bytes = ByteArray(4096)
+            val bytes = ByteArray(limit)
             var size = 0
             c.inputStream.use { s -> while (size < bytes.size) { val n = s.read(bytes, size, bytes.size - size); if (n < 0) break; size += n } }
-            return UpdateInfo.parse(String(bytes, 0, size))
+            return String(bytes, 0, size)
         } finally { c.disconnect() }
     }
 
