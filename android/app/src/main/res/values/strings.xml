@@ -62,9 +62,9 @@
     <string name="theme_auto">Automatic (follows the phone)</string>
     <string name="bar_bottom">Address bar at the bottom</string>
     <string name="search_engine">Search engine</string>
-    <string name="trackers">Block known trackers</string>
-    <string name="trackers_text">Stops requests to well-known advertising and tracking companies. Can break some sites.</string>
-    <string name="cookies">Block third-party cookies</string>
+    <string name="trackers">Block ads and trackers</string>
+    <string name="trackers_text">With the lists EasyList and EasyPrivacy. If a site does not work, turn it off for that site with the shield.</string>
+    <string name="cookies">Block cookies from other sites</string>
     <string name="dark_pages">Dark web pages</string>
     <string name="dark_pages_text">Darkens light pages when the theme is dark</string>
     <string name="text_size">Text size of pages</string>
@@ -78,7 +78,7 @@
     <string name="clear_cache">Saved pictures and files</string>
     <string name="cleared">Browsing data deleted</string>
     <string name="about">About NetSurfer</string>
-    <string name="about_text">NetSurfer Browser for Android %1$s\n\nEngine: %2$s\n\n© 1999–2026 Leonidas Papadopoulos</string>
+    <string name="about_text">NetSurfer Browser for Android %1$s\n\nEngine: %2$s\n\nBlocking with EasyList and EasyPrivacy (easylist.to)\n\n© 1999–2027 Leonidas Papadopoulos</string>
     <string name="support">Support NetSurfer</string>
     <string name="website">NetSurfer website</string>
     <string name="open">Open</string>
@@ -112,7 +112,7 @@
     <string name="secure">Secure connection</string>
     <string name="not_secure">Not a secure connection. Others on the network can read it.</string>
     <string name="certificate">Certificate from %1$s, valid until %2$s</string>
-    <string name="blocked">Trackers blocked on this page: %d</string>
+    <string name="blocked">Ads and trackers blocked on this page: %d</string>
     <string name="clear_site">Delete cookies and data of this site</string>
     <string name="err_title">This page can\'t be opened</string>
     <string name="err_host">There is no site at %s. Check the address.</string>
@@ -133,4 +133,17 @@
     <string name="update_later">Later</string>
     <string name="update_none">You have the newest version</string>
     <string name="update_failed">The check didn\'t work. Try again later.</string>
+    <string name="seal">CipherSeal</string>
+    <string name="seal_android">CipherSeal needs Android 9 or newer.</string>
+    <string name="seal_engine">CipherSeal needs a newer Android System WebView. Update it in the Play Store.</string>
+    <string name="seal_long">The selected text is too long for CipherSeal.</string>
+    <string name="https">Always use secure connections (https), and ask before opening a site without one</string>
+    <string name="clean_links">Clean links: remove tracking codes and skip tracking redirects</string>
+    <string name="gpc">Tell sites not to sell or share my data (Global Privacy Control)</string>
+    <string name="protection">Protection</string>
+    <string name="unprotected">Protection is off for this site</string>
+    <string name="guard_site">Block ads and trackers on %s</string>
+    <string name="plain_title">This site has no secure connection</string>
+    <string name="plain_text">NetSurfer asked for an encrypted connection (https) and did not get one. Without it, others on the network can read or change what you see and send, such as passwords.</string>
+    <string name="plain_go">Open it anyway</string>
 </resources>

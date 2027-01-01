@@ -13,7 +13,7 @@ class StartPage(private val context: Context, private val store: Store) {
 
     fun respond(uri: Uri, private: Boolean): WebResourceResponse = when (uri.path) {
         "/start" -> html(StartHtml(theme, texts.resources.configuration.locales[0].language, store.engine.name) { id, args -> texts.getString(id, *args) }
-            .run { if (private) privatePage() else page(store.bookmarks, store.history) })
+            .run { if (private) privatePage() else page(store.bookmarks, store.history, store.links) })
         "/go" -> html(Address.resolve(uri.getQueryParameter("q") ?: "").let { t ->
             val url = t.url?.takeIf(Address::isWeb) ?: store.engine.query(t.search ?: "")
             "<!doctype html><meta http-equiv=refresh content=\"0;url=${Bookmarks.escape(url)}\">"
@@ -53,20 +53,22 @@ nav a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px
 nav span,li a{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav span{font-size:12px}
 nav b{width:36px;height:36px;line-height:36px;text-align:center;color:#fff;border-radius:${minOf(t.radius, 8)}px;font-size:18px}
 h2{font-size:15px;margin:28px 0 4px}ul{list-style:none;margin:0;padding:0}li a{padding:9px 0;border-bottom:1px solid ${Rgb.css(Rgb.mix(t.page, t.surfaceText, 0.14))}}
+.ours{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px 0 0}.ours a{padding:8px 14px;font-size:13px;border:1px solid ${Rgb.css(Rgb.mix(t.page, t.surfaceText, 0.25))};border-radius:${t.radius * 1.4}px${if (t.retro) ";background:#ffffffb0" else ""}}
 </style><main>$body</main></html>"""
 
     private fun form() = "<form action=\"/go\"><input name=q autocomplete=off autocapitalize=off enterkeyhint=go aria-label=\"${t(R.string.start_box)}\" placeholder=\"${t(R.string.start_box)}\"><button>GoNet!</button></form>"
     private val logo = "<header><img src=\"/asset/netsurfer.webp\" alt=NetSurfer></header>"
 
-    fun page(bookmarks: List<Bookmark>, history: List<Visit>): String {
+    fun page(bookmarks: List<Bookmark>, history: List<Visit>, links: List<StartLink>): String {
         val e = Bookmarks::escape
         val tiles = bookmarks.filter { !it.isFolder && !it.isSeparator && Address.isWeb(it.url) }.distinctBy { it.url.trimEnd('/') }.take(12).joinToString("") {
             val name = it.title.ifEmpty { Address.short(it.url) }
             val color = tileColors[Math.floorMod(Address.host(it.url).hashCode(), tileColors.size)]
             "<a href=\"${e(it.url)}\"><b style=\"background:$color\" aria-hidden=true>${e(name.take(1).uppercase())}</b><span>${e(name)}</span></a>"
         }
+        val ours = links.joinToString("") { "<a href=\"${e(it.url)}\">${e(it.title(language))}</a>" }
         val recent = history.take(6).joinToString("") { "<li><a href=\"${e(it.url)}\">${e(it.title.ifEmpty { it.url })}</a></li>" }
-        return shell(theme, "$logo${form()}<p class=dim>${t(R.string.search_with, engine)}</p><nav>$tiles</nav>" +
+        return shell(theme, "$logo${form()}<p class=dim>${t(R.string.search_with, engine)}</p><nav>$tiles</nav>${if (links.isEmpty()) "" else "<p class=ours>$ours</p>"}" +
             if (recent.isEmpty()) "" else "<h2>${t(R.string.recent)}</h2><ul>$recent</ul>")
     }
 

@@ -1,6 +1,6 @@
 package com.netsurferbrowser.app
 
-/** Companies that follow people from site to site. Their own sites still work: only requests from other sites are blocked. */
+/** Companies that follow people from site to site. Their own sites still work: only requests from other sites are blocked. Used next to the lists of Filters. */
 object Trackers {
     private val hosts = setOf(
         "2mdn.net", "2o7.net", "33across.com", "adform.net", "adnxs.com", "adroll.com", "adsafeprotected.com", "adsrvr.org", "adsymptotic.com",
@@ -20,9 +20,9 @@ object Trackers {
         val host = Address.host(url).lowercase()
         val hit = parents(host).firstOrNull { it in hosts } ?: return false
         val from = Address.host(page).lowercase()
-        return from != hit && !from.endsWith(".$hit") && site(from) != site(host)
+        return from != hit && !from.endsWith(".$hit") && Address.site(from) != Address.site(host)
     }
 
-    private fun parents(host: String) = generateSequence(host) { h -> h.substringAfter('.', "").takeIf { '.' in it } }
-    private fun site(host: String) = host.split('.').takeLast(2).joinToString(".")
+    /** The host and the names above it, without the last one. */
+    fun parents(host: String) = generateSequence(host) { h -> h.substringAfter('.', "").takeIf { '.' in it } }
 }

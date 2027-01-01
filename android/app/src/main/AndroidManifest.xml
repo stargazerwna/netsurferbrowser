@@ -58,5 +58,23 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+        <!-- CipherSeal, when the build has it. A process and a task of its own. PROCESS_TEXT puts it in the menu of selected text, only inside NetSurfer. -->
+        <activity
+            android:name=".SealActivity"
+            android:enabled="${seal}"
+            android:exported="false"
+            android:process=":seal"
+            android:taskAffinity="${applicationId}.seal"
+            android:label="@string/seal"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|navigation">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

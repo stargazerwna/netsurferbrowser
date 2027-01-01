@@ -69,7 +69,7 @@ class Panels(private val a: MainActivity) {
                 if (r.icon != 0) addView(ImageView(a).apply { setImageResource(r.icon); setColorFilter(solid(t.accentOnSurface)) }, LinearLayout.LayoutParams(a.dp(24), a.dp(24)).apply { marginEnd = a.dp(16) })
                 addView(LinearLayout(a).apply {
                     orientation = LinearLayout.VERTICAL
-                    addView(TextView(a).apply { text = r.title; textSize = 16f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setTextColor(solid(t.surfaceText)) })
+                    addView(TextView(a).apply { text = r.title; textSize = 16f; maxLines = 4; ellipsize = TextUtils.TruncateAt.END; setTextColor(solid(t.surfaceText)) })
                     if (r.text.isNotEmpty()) addView(TextView(a).apply { text = r.text; textSize = 13f; maxLines = 3; ellipsize = TextUtils.TruncateAt.END; setTextColor(solid(t.dim)) })
                 }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 if (r.checked != null) addView(Switch(a).apply { isChecked = r.checked; isClickable = false; isFocusable = false
@@ -114,6 +114,9 @@ class Panels(private val a: MainActivity) {
     fun menu() {
         val tab = a.tab
         val web = Address.isWeb(tab.url) && !Address.isInternal(tab.url)
+        // Asked now, because the page may lose its selection while the menu is open.
+        var text = ""
+        if (SealActivity.available && web && tab.failure == null) tab.web?.evaluateJavascript(SealActivity.PAGE_TEXT) { text = SealActivity.textFrom(it) }
         sheet(null, listOfNotNull(
             Row(R.drawable.ic_plus, s(R.string.new_tab)) { a.newTab(false) },
             Row(R.drawable.ic_private, s(R.string.new_private)) { a.newTab(true) },
@@ -121,6 +124,7 @@ class Panels(private val a: MainActivity) {
             Row(R.drawable.ic_star, s(R.string.bookmarks)) { bookmarks() },
             Row(R.drawable.ic_star, s(R.string.bookmarks_online)) { a.addTab(Tab(tab.private, Store.ONLINE_BOOKMARKS)) },
             Row(R.drawable.ic_page, s(R.string.history)) { history() },
+            Row(R.drawable.ic_lock, s(R.string.seal)) { if (text.length > SealActivity.LONGEST) a.toast(R.string.seal_long); SealActivity.open(a, if (text.length > SealActivity.LONGEST) "" else text) }.takeIf { SealActivity.available },
             Row(R.drawable.ic_down, s(R.string.downloads)) { runCatching { a.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) } },
             Row(R.drawable.ic_forward, s(R.string.share)) { a.share(tab.url) }.takeIf { web },
             Row(R.drawable.ic_search, s(R.string.find)) { a.startFind() }.takeIf { web },
@@ -137,8 +141,8 @@ class Panels(private val a: MainActivity) {
         val rows = listOfNotNull(
             web?.let { Row(R.drawable.ic_plus, s(R.string.open_new)) { a.addTab(Tab(t.private, it).apply { opener = t }, background = true); a.toast(R.string.opened_background) } },
             web?.takeIf { !t.private }?.let { Row(R.drawable.ic_private, s(R.string.open_private)) { a.addTab(Tab(true, it)) } },
-            link?.let { Row(R.drawable.ic_page, s(R.string.copy_link)) { a.copy(it) } },
-            web?.let { Row(R.drawable.ic_forward, s(R.string.share_link)) { a.share(it) } },
+            link?.let { Row(R.drawable.ic_page, s(R.string.copy_link)) { a.copy(a.web.direct(it, t.private)) } },
+            web?.let { Row(R.drawable.ic_forward, s(R.string.share_link)) { a.share(a.web.direct(it, t.private)) } },
             image?.takeIf(Address::isWeb)?.let { Row(R.drawable.ic_page, s(R.string.open_image)) { a.addTab(Tab(t.private, it).apply { opener = t }) } },
             image?.let { Row(R.drawable.ic_down, s(R.string.save_image)) { a.files.askDownload(t, it, t.web?.settings?.userAgentString, null, null, 0) } },
         )
@@ -293,11 +297,21 @@ class Panels(private val a: MainActivity) {
         val on = booleanArrayOf(true, false, true)
         a.dialog().setTitle(R.string.clear).setMultiChoiceItems(arrayOf(s(R.string.clear_history), s(R.string.clear_cookies), s(R.string.clear_cache)), on) { _, i, v -> on[i] = v }
             .setPositiveButton(R.string.delete) { _, _ ->
-                if (on[0]) { store.clearHistory(); a.forgetClosed() }
+                if (on[0]) { store.clearHistory(); store.forgetSites(); a.forgetClosed() }
                 if (on[1]) { CookieManager.getInstance().run { removeAllCookies(null); flush() }; WebStorage.getInstance().deleteAllData(); android.webkit.GeolocationPermissions.getInstance().clearAll() }
                 if (on[2]) (a.tabs.firstOrNull { !it.private && it.web != null }?.web ?: android.webkit.WebView(a)).clearCache(true)
                 close(); a.toast(R.string.cleared)
             }.setNegativeButton(R.string.cancel, null).show()
+    }
+
+    // ---- The shield ----
+
+    fun guard() {
+        val tab = a.tab
+        val host = Address.host(tab.url).removePrefix("www.").ifEmpty { return }
+        val on = a.web.guards(tab.url, tab.private)
+        sheet(if (on) s(R.string.blocked, tab.blocked.get()) else s(R.string.unprotected), listOf(
+            Row(R.drawable.ic_shield, s(R.string.guard_site, host), checked = on) { store.setException(SiteChoice.UNPROTECTED, host, tab.private, on); a.reload() }))
     }
 
     // ---- WebInfo ----
@@ -309,7 +323,7 @@ class Panels(private val a: MainActivity) {
         val text = listOfNotNull(tab.title.ifEmpty { null }, tab.url,
             if (certificate != null) s(R.string.secure) else if (tab.failure == null && tab.url.startsWith("http:")) s(R.string.not_secure) else null,
             certificate?.let { s(R.string.certificate, it.issuedBy?.oName?.ifEmpty { null } ?: it.issuedBy?.cName ?: "?", android.text.format.DateFormat.getDateFormat(a).format(it.validNotAfterDate)) },
-            s(R.string.blocked, tab.blocked.get())).joinToString("\n\n")
+            if (a.web.guards(tab.url, tab.private)) s(R.string.blocked, tab.blocked.get()) else null).joinToString("\n\n")
         val d = a.dialog().setTitle(R.string.webinfo).setMessage(text).setPositiveButton(R.string.ok, null).setNeutralButton(R.string.copy_link) { _, _ -> a.copy(tab.url) }
         if (!tab.private && WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA))
             d.setNegativeButton(R.string.clear_site) { _, _ -> WebStorageCompat.deleteBrowsingDataForSite(WebStorage.getInstance(), Address.host(tab.url)) { a.toast(R.string.cleared); a.reload() } }
@@ -337,8 +351,11 @@ class Panels(private val a: MainActivity) {
             Row(R.drawable.ic_star, s(R.string.theme), themeName(store.theme)) { choose(R.string.theme, listOf(Theme.AUTOMATIC) + Theme.all.map { it.name }, store.theme, ::themeName) { store.theme = it; a.applyTheme(true); settings() } },
             Row(R.drawable.ic_down, s(R.string.bar_bottom), checked = store.barAtBottom) { again { store.barAtBottom = !store.barAtBottom; a.arrange() } },
             Row(R.drawable.ic_search, s(R.string.search_engine), store.engine.name) { choose(R.string.search_engine, SearchEngine.all.map { it.name }, store.engine.name, { it }) { store.engine = SearchEngine.byName(it); settings() } },
-            Row(R.drawable.ic_lock, s(R.string.trackers), s(R.string.trackers_text), store.blockTrackers) { again { store.blockTrackers = !store.blockTrackers } },
+            Row(R.drawable.ic_shield, s(R.string.trackers), s(R.string.trackers_text), store.blockTrackers) { again { store.blockTrackers = !store.blockTrackers; a.changed(a.tab) } },
             Row(R.drawable.ic_lock, s(R.string.cookies), checked = store.blockCookies) { again { store.blockCookies = !store.blockCookies; renew() } },
+            Row(R.drawable.ic_lock, s(R.string.https), checked = store.httpsFirst) { again { store.httpsFirst = !store.httpsFirst } },
+            Row(R.drawable.ic_lock, s(R.string.clean_links), checked = store.cleanLinks) { again { store.cleanLinks = !store.cleanLinks } },
+            Row(R.drawable.ic_lock, s(R.string.gpc), checked = store.privacyControl) { again { store.privacyControl = !store.privacyControl; a.web.applyControl(); renew() } },
             Row(R.drawable.ic_page, s(R.string.dark_pages), s(R.string.dark_pages_text), store.darkPages) { again { store.darkPages = !store.darkPages; renew() } },
             Row(R.drawable.ic_page, s(R.string.text_size), "${store.textZoom} %") { choose(R.string.text_size, sizes.map { "$it %" }, "${store.textZoom} %", { it }) { store.textZoom = it.substringBefore(' ').toInt(); renew(); settings() } },
             Row(R.drawable.ic_reload, s(R.string.restore), checked = store.restoreTabs) { again { store.restoreTabs = !store.restoreTabs } },

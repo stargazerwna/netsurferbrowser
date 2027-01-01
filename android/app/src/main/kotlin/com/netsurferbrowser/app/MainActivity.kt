@@ -56,6 +56,9 @@ class MainActivity : Activity() {
     private lateinit var addressRow: LinearLayout
     private lateinit var siteButton: ImageButton
     private lateinit var address: EditText
+    private lateinit var shield: FrameLayout
+    private lateinit var shieldButton: ImageButton
+    private lateinit var shieldCount: TextView
     private lateinit var starButton: ImageButton
     private lateinit var reloadButton: ImageButton
     private lateinit var progress: ProgressBar
@@ -161,7 +164,7 @@ class MainActivity : Activity() {
             t.web = w
             val state = t.state
             t.state = null
-            if (state == null || w.restoreState(state) == null) w.loadUrl(t.url)
+            if (state == null || w.restoreState(state) == null) { t.url = web.begin(t, t.url); t.loading = t.url; web.open(w, t, t.url) }
         }
         if (w.parent !== pageHolder) { pageHolder.removeAllViews(); pageHolder.addView(w, MATCH_PARENT, MATCH_PARENT) }
         w.onResume()
@@ -245,11 +248,12 @@ class MainActivity : Activity() {
     }
 
     fun load(t: Tab, url: String, fallback: String? = null) {
-        t.failure = null
-        t.fallback = fallback
-        t.url = url
-        t.loading = url
-        if (t === tab && t.web == null) { t.state = null; show(t) } else t.web?.loadUrl(url)
+        // show() begins by itself, so a sleeping page only gets its address here.
+        if (t === tab && t.web == null) { t.failure = null; t.url = fallback ?: url; t.state = null; show(t) } else {
+            t.url = web.begin(t, url, fallback)
+            t.loading = t.url
+            t.web?.let { web.open(it, t, t.url) }
+        }
         changed(t)
         if (t === tab) t.web?.requestFocus()
     }
@@ -257,7 +261,7 @@ class MainActivity : Activity() {
     fun reload() {
         val t = tab
         val failed = t.failure != null
-        if (failed || t.web == null) load(t, if (failed && t.failedUrl.isNotEmpty() && t.failure != Failure.CRASH) t.failedUrl else t.url) else t.web?.reload()
+        if (failed || t.web == null) load(t, if (t.failure == Failure.PLAIN) t.plain ?: t.url else if (failed && t.failedUrl.isNotEmpty() && t.failure != Failure.CRASH) t.failedUrl else t.url) else t.web?.reload()
     }
 
     fun back() {
@@ -267,6 +271,11 @@ class MainActivity : Activity() {
             address.hasFocus() -> endEdit()
             findRow.visibility == View.VISIBLE -> stopFind()
             theater -> theater(false)
+            // The question came before the page changed, so the page before only has to show again.
+            tab.failure == Failure.PLAIN && tab.still && Address.isWeb(tab.web?.url) -> {
+                tab.failure = null; tab.plain = null; tab.url = tab.web!!.url!!; tab.loading = tab.url; tab.title = tab.web!!.title ?: ""
+                tab.progress = 100; tab.blocked.set(tab.blockedBefore); update()
+            }
             tab.web?.canGoBack() == true -> { tab.failure = null; tab.web?.goBack(); update() }
             tab.opener != null -> close(tab)
             else -> moveTaskToBack(true)
@@ -307,6 +316,9 @@ class MainActivity : Activity() {
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFF0A246A.toInt(), 0xFFA6CAF0.toInt())) }
 
         siteButton = button(R.drawable.ic_info, R.string.webinfo) { panels.webInfo() }
+        shieldButton = button(R.drawable.ic_shield, R.string.protection) { panels.guard() }
+        shieldCount = TextView(this).apply { textSize = 10f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(3), 0, dp(3), 0); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        shield = FrameLayout(this).apply { addView(shieldButton, MATCH_PARENT, MATCH_PARENT); addView(shieldCount, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(3), dp(4)) }) }
         starButton = button(R.drawable.ic_star, R.string.bookmark_add) { panels.star() }
         reloadButton = button(R.drawable.ic_reload, R.string.reload) { if (address.hasFocus()) address.setText("") else if (tab.progress < 100 && tab.failure == null) tab.web?.stopLoading() else reload() }
         address = EditText(this).apply {
@@ -326,7 +338,7 @@ class MainActivity : Activity() {
         }
         addressRow = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(siteButton, dp(44), dp(44)); addView(address, LinearLayout.LayoutParams(0, dp(44), 1f)); addView(starButton, dp(42), dp(44)); addView(reloadButton, dp(42), dp(44))
+            addView(siteButton, dp(44), dp(44)); addView(address, LinearLayout.LayoutParams(0, dp(44), 1f)); addView(shield, dp(42), dp(44)); addView(starButton, dp(42), dp(44)); addView(reloadButton, dp(42), dp(44))
         }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
 
@@ -420,7 +432,9 @@ class MainActivity : Activity() {
         addressRow.background = GradientDrawable().apply { setColor(solid(if (t.retro) 0xffffff else t.surface)); cornerRadius = dp(if (t.retro) 0 else t.radius * 2).toFloat(); if (t.retro) setStroke(dp(1), solid(0x3333cc)) }
         address.setTextColor(solid(if (t.retro) 0 else t.surfaceText))
         address.setHintTextColor(solid(t.dim))
-        for (b in listOf(siteButton, starButton, reloadButton)) b.setColorFilter(solid(t.dim))
+        shieldCount.setTextColor(solid(t.accentText))
+        shieldCount.background = GradientDrawable().apply { setColor(solid(t.accent)); cornerRadius = dp(7).toFloat() }
+        for (b in listOf(siteButton, shieldButton, starButton, reloadButton)) b.setColorFilter(solid(t.dim))
         for (i in 0 until buttonRow.childCount) (buttonRow.getChildAt(i) as? ImageButton)?.setColorFilter(ink)
         tabsButton.setTextColor(ink)
         tabsButton.background = GradientDrawable().apply { setStroke(dp(2), ink); cornerRadius = dp(minOf(t.radius, 7)).toFloat() }
@@ -467,6 +481,13 @@ class MainActivity : Activity() {
         val busy = t.progress < 100 && t.failure == null
         siteButton.setImageResource(if (t.private && start) R.drawable.ic_private else if (start) R.drawable.ic_search else if (t.failure == Failure.CERTIFICATE || !t.url.startsWith("https:")) R.drawable.ic_warning else R.drawable.ic_lock)
         siteButton.contentDescription = getString(if (start) R.string.webinfo else if (t.url.startsWith("https:")) R.string.secure else R.string.not_secure)
+        val guarded = web.guards(t.url, t.private)
+        val stopped = if (guarded) t.blocked.get() else 0
+        shield.visibility = if (start || address.hasFocus() || t.failure != null || !store.blockTrackers) View.GONE else View.VISIBLE
+        shieldButton.setImageResource(if (guarded) R.drawable.ic_shield else R.drawable.ic_shield_off)
+        shieldButton.contentDescription = if (guarded) getString(R.string.blocked, stopped) else getString(R.string.unprotected)
+        shieldCount.text = if (stopped > 99) "99+" else "$stopped"
+        shieldCount.visibility = if (stopped > 0) View.VISIBLE else View.GONE
         val marked = store.bookmarks.any { it.url == t.url }
         starButton.setImageResource(if (marked) R.drawable.ic_star_on else R.drawable.ic_star)
         starButton.contentDescription = getString(if (marked) R.string.bookmark_edit else R.string.bookmark_add)
@@ -498,17 +519,23 @@ class MainActivity : Activity() {
             setTextColor(solid(Rgb.readable(look.text, look.page))); setPadding(0, dp(10), 0, 0)
         })
         failureView.addView(ImageView(this).apply { setImageResource(R.drawable.netsurfer) }, dp(110), dp(110))
-        line(getString(if (why == Failure.CERTIFICATE) R.string.err_cert_title else R.string.err_title), 20f, true)
+        line(getString(if (why == Failure.PLAIN) R.string.plain_title else if (why == Failure.CERTIFICATE) R.string.err_cert_title else R.string.err_title), 20f, true)
         line(when (why) {
             Failure.HOST -> getString(R.string.err_host, site)
             Failure.OFFLINE -> getString(R.string.err_offline)
             Failure.TIMEOUT -> getString(R.string.err_timeout, site)
             Failure.CONNECT -> getString(R.string.err_connect, site)
             Failure.CERTIFICATE -> getString(R.string.err_cert, site)
+            Failure.PLAIN -> getString(R.string.plain_text)
             Failure.CRASH -> getString(R.string.err_crash)
             Failure.OTHER -> getString(R.string.err_other, site)
         }, 15f)
         failureView.addView(accentButton(R.string.retry, look) { reload() }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(22) })
+        if (why == Failure.PLAIN) failureView.addView(accentButton(R.string.plain_go, look) {
+            val plain = t.plain ?: t.url
+            store.setException(SiteChoice.PLAIN, Address.host(plain), t.private, true)
+            load(t, plain)
+        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(12) })
     }
 
     // ---- The Location box ----
