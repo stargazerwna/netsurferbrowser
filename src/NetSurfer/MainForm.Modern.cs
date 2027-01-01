@@ -226,6 +226,7 @@ sealed partial class MainForm
         _ext.ImageScalingSize = new Size(size, size);
         var add = new AddExtensionButton(L["x.ext.add"]) { Name = "add", Image = Icon_(Glyph.Add, 18), Visible = false };
         add.Click += (_, _) => { if (_active is { } t) InstallFromStore(t.Url); };
+        if (IsPrivate) _ext.Items.Add(new PrivateBadge(BadgeText) { ToolTipText = L["x.priv.kept"], AccessibleName = L["x.privateTitle"] });
         _ext.Items.Add(add);
         if (!IsPrivate)
             foreach (var x in _app.Extensions.Items.Where(x => x is { Enabled: true, ShowButton: true }))
@@ -241,6 +242,14 @@ sealed partial class MainForm
         _ext.Items.Add(all);
         _ext.ResumeLayout();
         ShowStoreButton();
+    }
+
+    /// <summary>A small window needs the room for the Location box.</summary>
+    string BadgeText => L[ClientSize.Width < LogicalToDeviceUnits(720) ? "x.private" : "x.privateTitle"];
+
+    void FitBadge()
+    {
+        if (IsPrivate && _ext?.Items.OfType<PrivateBadge>().FirstOrDefault() is { } b && b.Text != BadgeText) b.Text = BadgeText;
     }
 
     static Rectangle RectangleToScreen_(ToolStripItem i) => i.Owner is { } o ? o.RectangleToScreen(i.Bounds) : Rectangle.Empty;
@@ -333,6 +342,7 @@ sealed partial class MainForm
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
+        FitBadge();
         if (_tabBar == null) return;
         bool max = WindowState == FormWindowState.Maximized;
         _tabBar.ShowMaximized(max);
@@ -381,6 +391,29 @@ sealed partial class MainForm
 }
 
 /// <summary>The toolbar button of an extension, with its badge.</summary>
+/// <summary>Says in every look that the window is private. Its colour is the same in all themes, so that it is always recognised.</summary>
+sealed class PrivateBadge(string text) : ToolStripLabel(text)
+{
+    public static readonly Color Back = Color.FromArgb(0x7B, 0x2C, 0xBF);
+
+    int Px(int n) => Owner?.LogicalToDeviceUnits(n) ?? n;
+
+    public override Size GetPreferredSize(Size constrainingSize)
+    {
+        using var bold = new Font(Font, FontStyle.Bold);
+        var s = TextRenderer.MeasureText(Text, bold);
+        return new Size(s.Width + Px(14), s.Height + Px(8));
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        using var bold = new Font(Font, FontStyle.Bold);
+        var r = new Rectangle(Px(2), Px(1), Width - Px(4), Height - Px(2));
+        e.Graphics.Round(r, Px(Owner?.Renderer is ModernRenderer ? 6 : 2), Back);
+        TextRenderer.DrawText(e.Graphics, Text, bold, r, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+    }
+}
+
 sealed class ExtensionButton : ToolStripButton
 {
     public ExtensionButton(Extension x)
