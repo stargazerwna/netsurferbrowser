@@ -197,7 +197,7 @@ export class Store {
     ses.protocol.handle('netsurfer', (r) => this.serve(r.url));
 
     ses.webRequest.onBeforeRequest((d, done) => {
-      const coming = d.webContents && this.coming.get(d.webContents.id), page = coming?.url || d.webContents?.getURL() || d.referrer, main = d.resourceType === 'mainFrame', from = d.frame?.url;
+      const coming = d.webContents && this.coming.get(d.webContents.id), page = coming?.url || d.webContents?.getURL() || d.referrer, main = d.resourceType === 'mainFrame', from = coming && !d.frame?.parent ? coming.url : d.frame?.url;
       // NetSurfer's pages and pictures are only for NetSurfer's pages.
       if (isInternal(d.url)) { done({ cancel: !main && !(from && isInternal(from)) }); return; }
       if (main) {
@@ -215,7 +215,9 @@ export class Store {
     this.signal(ses);
     ses.webRequest.onResponseStarted((d) => { if (d.resourceType !== 'mainFrame' || !d.webContents) return;
       const on = this.upgrades.get(d.webContents.id); if (on?.request === d.id) { clearTimeout(on.late); on.answered = true; }
-      if (this.isTab(d.webContents)) this.coming.set(d.webContents.id, { url: d.url, count: 0 }); });
+      const wc = d.webContents, id = wc.id; this.coming.set(id, { url: d.url, count: 0 });
+      if (!this.isTab(wc)) wc.once('did-stop-loading', () => this.arrived(id)); // A tab does it itself.
+    });
 
     ses.setPermissionRequestHandler((wc, permission, done, details) => { void this.permit(wc, permission, details, isPrivate).then(done, () => done(false)); });
     ses.setPermissionCheckHandler((_wc, permission, origin, details) => {
