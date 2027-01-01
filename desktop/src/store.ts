@@ -263,7 +263,7 @@ export class Store {
     const host = this.hostOf(wc), l = this.lang; if (!host) return false;
     if (permission === 'openExternal') {
       const url = String(details.externalURL ?? '');
-      if (!url || isNic(url) || isInternal(url) || /^(file|javascript|data|vbscript):/i.test(url)) return false;
+      if (!url || isNic(url) || isInternal(url) || /^(file|javascript|data|vbscript|nsui|nsseal):/i.test(url)) return false;
       return (await host.ask(l.get('x.d.external', url.slice(0, 200)), l.plain('x.open'), l.plain('x.cancel'))).yes;
     }
     const origin = originOf(details.requestingUrl ?? wc.getURL()), names = siteNames(permission, details.mediaTypes ?? []);
