@@ -57,7 +57,7 @@ test('NetSurfer\'s own error page, and the address stays', async () => {
   await a.go('no-such-host.invalid'); await until('site not found', async () => (await a.active()) === 'This site was not found', 20000);
 });
 test('a download goes into the folder under a safe name', async () => {
-  await open('/one'); await a.go(web.url + '/file.bin'); await until('the note', async () => /^Downloaded/.test(await a.status())); await a.run('downloads'); const p = await a.find('app/downloads'); await until('the list', async () => /5 KB/.test(await p.textContent('body')));
+  await open('/one'); await until('its title', async () => (await a.active()) === 'one'); await a.go(web.url + '/file.bin'); await until('the note', async () => /^Downloaded/.test(await a.status())); await a.run('downloads'); const p = await a.find('app/downloads'); await until('the list', async () => /5 KB/.test(await p.textContent('body')));
   const file = await p.locator('b').first().textContent(); assert.ok(!/[/:]/.test(file) && file[0] !== '.', file); assert.equal(await a.active(), 'one');
   await until('the file', () => [home, join(home, 'Downloads'), join(homedir(), 'Downloads')].some((d) => existsSync(join(d, file)))); await a.run('closePanel');
 });

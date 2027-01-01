@@ -17,7 +17,7 @@ export class Tab {
   readonly win: NsWindow;
   view: WebContentsView | null = null;
   group: TabGroup | null = null;
-  title = ''; url = ''; icon = ''; status = ''; busy = false; crashed = false; failed = false;
+  title = ''; private shown = ''; url = ''; icon = ''; status = ''; busy = false; crashed = false; failed = false;
   colour: string | null = null;
   /** When the person last clicked or pressed a key in this page. A page may open one window for it. */
   touched = 0;
@@ -65,6 +65,7 @@ export class Tab {
     wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { win.store.going.set(wc, d.url); win.store.forget(id, true, d.url); this.crashed = false; this.status = ''; } });
     wc.on('did-navigate', (_e, url) => {
       win.store.forget(id); this.blocked = win.store.arrived(id); hide(false);
+      if (url !== this.shown) { this.shown = url; this.title = toDisplay(url); } // Until the page says its own, and not the title of the page before it.
       this.touched = 0; this.url = url; this.failed = false; this.fallback = null; this.icon = isInternal(url) ? '' : win.store.iconFor(url); this.colour = null;
       if (!win.isPrivate) win.store.history.visit(url, '');
       touch();
@@ -120,7 +121,7 @@ export class Tab {
     win.store.forget(wc.id, true);
     if (plain && kind !== 'site' && kind !== 'offline') { kind = 'plain'; url = plain; }
     else if (this.fallback === url && (kind === 'connect' || kind === 'timeout' || kind === 'cert' && code === -107)) { this.fallback = null; this.load(url.replace(/^https:/, 'http:')); win.note(win.store.lang.plain('x.err.wait')); return; }
-    this.fallback = null; this.failed = true; this.url = url; this.icon = ''; this.busy = false; this.title = toDisplay(url);
+    this.fallback = null; this.failed = true; this.shown = ''; this.url = url; this.icon = ''; this.busy = false; this.title = toDisplay(url);
     win.touch();
     if (code === BLOCKED && kind !== 'plain' && isInternal(url)) return;
     // The address stays that of the page that failed, so Reload and Back work.
