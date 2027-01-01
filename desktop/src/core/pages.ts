@@ -15,7 +15,7 @@ export type Download = { id: number; name: string; path: string; url: string; st
 export type LoadError = 'other' | 'internal' | 'site' | 'offline' | 'connect' | 'timeout' | 'cert' | 'crash' | 'plain';
 export type Context = {
   lang: Lang; settings: Settings; history: History; bookmarks: Bookmark[]; links: Link[]; downloads: Download[]; theme: Theme; user: string; version: string; chromium: string; mac: boolean;
-  info?: PageInfo | null; startLinks?: StartLink[]; original: (name: 'gohome.htm' | 'LICENSE.md' | 'notices.txt') => string;
+  info?: PageInfo | null; startLinks?: StartLink[]; isPrivate?: boolean; original: (name: 'gohome.htm' | 'LICENSE.md' | 'notices.txt') => string;
 };
 
 const OLD_BARS = (() => {
@@ -42,6 +42,7 @@ export class Pages {
   private t = (key: string, ...v: (string | number)[]) => E(this.c.lang.plain(key, ...v));
   /** NetSurfer's own links, which the web site can change. */
   private get ours() { const el = this.c.lang.code === 'el'; return (this.c.startLinks ?? BUILT_IN_LINKS).map((l) => `<a href="${E(l.url)}">${E(el ? l.el : l.en)}</a>`); }
+  private get privacy() { return `<section class=private><h2>${this.t('x.d.private.t')}</h2><p>${this.t('x.d.private.x')}</p></section>`; }
   private get support() { return `<a href="${SUPPORT}">${this.t('x.support')}</a>`; }
   private date(iso: string, o: Intl.DateTimeFormatOptions) { return new Date(iso).toLocaleString(this.c.lang.code === 'el' ? 'el-GR' : 'en-GB', o); }
 
@@ -111,7 +112,7 @@ ${body}
 <p class=dim>${this.t('x.searchWith', settings.SearchEngine)}</p>
 <nav class=tiles aria-label="${this.t('f0mnuBmk0')}">${pages.map(tile).join('')}</nav>
 <nav class=ours aria-label=NetSurfer>${this.ours.join('')}</nav>
-${recent.length ? `<section><h2>${this.t('x.recent')}</h2><ul>${recent.join('')}</ul><p><a href="/history">${this.t('x.all')}</a></p></section>` : ''}
+${this.c.isPrivate ? this.privacy : recent.length ? `<section><h2>${this.t('x.recent')}</h2><ul>${recent.join('')}</ul><p><a href="/history">${this.t('x.all')}</a></p></section>` : ''}
 </main>`, `
 ${theme.Picture ? 'body { background: var(--bg) url(/theme-picture) center / cover fixed; } main { background: color-mix(in srgb, var(--bg) 82%, transparent); padding: 24px; border-radius: calc(var(--r) * 2); }' : ''}
 main { box-sizing: border-box; max-width: 860px; margin: 6vh auto 0; } header { text-align: center; }
@@ -121,7 +122,7 @@ form { display: flex; gap: 8px; max-width: 620px; margin: 14px auto 0; } form in
 .tile:hover { text-decoration: none; color: var(--fg); border-color: var(--btn); } .tile img { border-radius: 6px; }
 .tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .ours { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin: 24px 0 8px; font-size: 13px; }
-section { margin: 30px 0 20px; } section ul { list-style: none; padding: 0; } li { margin: 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } small { margin-left: 8px; }`);
+section { margin: 30px 0 20px; } .private { max-width: 620px; margin: 30px auto 20px; padding: 14px 18px; box-sizing: border-box; background: var(--card); border-left: 4px solid #7c3aed; border-radius: var(--r); } .private h2 { border: 0; margin: 0 0 6px; font-size: 16px; } .private p { margin: 0; } section ul { list-style: none; padding: 0; } li { margin: 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } small { margin-left: 8px; }`);
   }
 
   /** Arranged like the first page of NetSurfer2000: a sand-coloured strip, a sea-blue column and the big picture. */
@@ -132,7 +133,7 @@ section { margin: 30px 0 20px; } section ul { list-style: none; padding: 0; } li
     const box = (title: string, items: string[], none: string, more: string) => `<section><h2>${title}</h2>${items.length ? `<ul>${items.join('')}</ul>` : `<p class=dim>${none}</p>`}<p><a href="${more}">${this.t('x.all')}</a></p></section>`;
     return this.shell('NetSurfer', `<header><b>&#123;${this.t('x.welcome')}&#125;</b> == [ <a href="/help">${this.t('f0mnuView17')}</a> | <a href="/releases">${this.t('f0mnuHelp2')}</a> | <a href="/about">${this.t('x.about')}</a> | ${this.ours.join(' | ')} ]</header>
 <main><aside><img src="/asset/cyber.gif" alt="" width=100 height=100>
-${box(this.t('f0mnuBmk0'), marks, this.t('x.noBookmarks'), '/bookmarks')}${box(this.t('x.recent'), recent, this.t('x.noHistory'), '/history')}
+${box(this.t('f0mnuBmk0'), marks, this.t('x.noBookmarks'), '/bookmarks')}${this.c.isPrivate ? this.privacy : box(this.t('x.recent'), recent, this.t('x.noHistory'), '/history')}
 </aside><article><img src="/asset/netsurfer.webp" alt="NetSurfer" width=230 height=230>
 <form action="/go"><input name=q autofocus autocomplete=off aria-label="${this.t('x.startBox')}" placeholder="${this.t('x.startBox')}"><button>GoNet!</button></form>
 <p>${this.t('x.searchWith', settings.SearchEngine)}</p></article></main>`, `

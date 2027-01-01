@@ -71,3 +71,6 @@ x.d.guard.count=Ads and trackers blocked on this page: {0}
 x.d.guard.off=Protection is off for this site
 x.d.guard.site=Block ads and trackers on {0}
 x.d.tabProtect=Protection
+x.d.private=Private window
+x.d.private.t=This is a private window
+x.d.private.x=NetSurfer forgets the pages you visit here, and their cookies, when you close the last private window. Downloads and bookmarks stay. Web sites, your network and your internet provider can still see your visits.

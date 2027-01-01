@@ -97,7 +97,7 @@ test('tab groups, vertical tabs and a restart', async () => {
 });
 test('a private window keeps nothing', async () => {
   const before = a.pages().length; await a.run('newPrivate'); const p = await until('the window', () => a.pages().find((x) => x.url().includes('index.html') && x !== a.ui)); assert.ok(a.pages().length > before);
-  await until('it is drawn', () => p.evaluate(() => document.body.classList.contains('private'))); await p.evaluate((t) => window.ns.run('go', { text: t }), web.url + '/secret'); const s = await a.find('/secret'); await s.evaluate(() => { document.cookie = 'a=1; max-age=9999'; }); await shot('private');
+  await until('it is drawn', () => p.evaluate(() => document.body.classList.contains('private'))); assert.ok(await p.evaluate(() => document.getElementById('private').offsetWidth > 60)); await until('the start page says so', async () => { for (const x of a.pages()) if (await x.locator('.private h2').count().catch(() => 0)) return !/one|two/.test(await x.locator('main').textContent()); }); await shot('private-start'); await p.evaluate((t) => window.ns.run('go', { text: t }), web.url + '/secret'); const s = await a.find('/secret'); await s.evaluate(() => { document.cookie = 'a=1; max-age=9999'; }); await shot('private');
   await p.evaluate(() => window.ns.run('closeWindow')).catch(closed); await until('closed', () => !a.pages().some((x) => x.url().includes('/secret'))); await a.stop(); assert.ok(!readFileSync(join(a.data, 'history.json'), 'utf8').includes('secret')); assert.ok(readFileSync(join(a.data, 'history.json'), 'utf8').includes('/one'));
   a = await start({ data: a.data, env, args: [web.url + '/fromline'] }); await until('the address of the command line', async () => (await a.active()) === 'fromline');
 });

@@ -206,7 +206,7 @@ export class Store {
     ses.setUserAgent(this.agent);
     // On Linux and Windows it would download word lists. The Mac has its own.
     if (process.platform !== 'darwin') { ses.setSpellCheckerEnabled(false); ses.setSpellCheckerLanguages([]); }
-    ses.protocol.handle('netsurfer', (r) => this.serve(r.url));
+    ses.protocol.handle('netsurfer', (r) => this.serve(r.url, isPrivate));
 
     ses.webRequest.onBeforeRequest((d, done) => {
       const coming = d.webContents && this.coming.get(d.webContents.id), page = coming?.url || d.webContents?.getURL() || d.referrer, main = d.resourceType === 'mainFrame', from = coming && !d.frame?.parent ? coming.url : d.frame?.url;
@@ -321,18 +321,18 @@ export class Store {
 
   // ---- NetSurfer's own pages ----
 
-  pages(info: PageInfo | null = null) {
-    return new Pages({ lang: this.lang, settings: this.settings, history: this.history, bookmarks: this.bookmarks, links: this.links, downloads: this.downloads, startLinks: this.startLinks, theme: this.theme, user: this.user, version: app.getVersion(),
+  pages(info: PageInfo | null = null, isPrivate = false) {
+    return new Pages({ lang: this.lang, settings: this.settings, history: this.history, bookmarks: this.bookmarks, links: this.links, downloads: this.downloads, startLinks: this.startLinks, isPrivate, theme: this.theme, user: this.user, version: app.getVersion(),
       chromium: process.versions.chrome.split('.')[0], mac: process.platform === 'darwin', info, original: (n) => read(n === 'notices.txt' ? 'licences.txt' : n) });
   }
-  private serve(url: string): Response {
+  private serve(url: string, isPrivate: boolean): Response {
     const u = parse(url), same = { 'Cross-Origin-Resource-Policy': 'same-origin', 'Cache-Control': 'no-store' };
     if (!u || u.host !== 'app') return new Response(null, { status: 404 });
     const asset = /^\/asset\/([\w.-]+)$/.exec(u.pathname)?.[1];
     if (asset) return PAGE_ASSETS.includes(asset) ? fileResponse(join(HERE, 'ui/asset', asset), same) : new Response(null, { status: 404 });
     if (u.pathname === '/theme-picture') { const p = this.theme.Picture; return p ? fileResponse(join(this.dir, 'Themes', p), same) : new Response(null, { status: 404 }); }
     if (u.pathname.startsWith('/icon/')) return this.iconResponse(decodeURIComponent(u.pathname.slice(6)), same);
-    const host = u.searchParams.has('w') ? this.hostById(Number(u.searchParams.get('w'))) : null, pages = this.pages(host?.info() ?? null);
+    const host = u.searchParams.has('w') ? this.hostById(Number(u.searchParams.get('w'))) : null, pages = this.pages(host?.info() ?? null, isPrivate);
     const html = pages.render(url);
     return new Response(html ?? pages.errorPage(url, 'internal'), { status: html ? 200 : 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', ...same } });
   }
