@@ -58,15 +58,17 @@ sealed class SideView : IDisposable
         catch (Exception e) when (_disposed || e is System.Runtime.InteropServices.COMException or InvalidOperationException) { _starting = false; return; }
         if (_disposed) return;
         var core = View.CoreWebView2!;
+        var guard = new Guard(_app, View, _private);
         core.NavigationStarting += (_, e) =>
         {
             if (TryCommand(e.Uri, e.IsUserInitiated)) { e.Cancel = true; return; }
             // The engine calls our own Navigate "user initiated" too.
             if (e.IsUserInitiated && !e.IsRedirected && _own != new Uri(e.Uri) && Redirect?.Invoke(core.Source, e.Uri) == true) { e.Cancel = true; return; }
+            guard.Starting(e);
             Busy?.Invoke(true);
         };
         core.LaunchingExternalUriScheme += (_, e) => { if (TryCommand(e.Uri, e.IsUserInitiated)) e.Cancel = true; };
-        core.NavigationCompleted += (_, _) => Busy?.Invoke(false);
+        core.NavigationCompleted += (_, e) => { if (!guard.Completed(e, out string? _)) Busy?.Invoke(false); };
         await core.AddScriptToExecuteOnDocumentCreatedAsync(DropScript);
         if (_disposed) return;
         void OnMessage(object? sender, Microsoft.Web.WebView2.Core.CoreWebView2WebMessageReceivedEventArgs e)
@@ -98,6 +100,7 @@ sealed class SideView : IDisposable
         {
             if (Nic.Parse(uri) is not { } nic) return false;
             var source = AddressResolver.IsInternal(core.Source) ? NicSource.InternalPage : NicSource.WebPage;
+            if (guard.Run(nic, source)) return true;
             if (byUser || source == NicSource.InternalPage) View.BeginInvoke(() => Command?.Invoke(nic, source));
             return true;
         }

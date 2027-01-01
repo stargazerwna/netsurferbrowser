@@ -1630,7 +1630,28 @@ The logos in its folder "coins" are under the MIT License, copied in LICENSE.txt
 
 
 ========================================================================
-GNU General Public License, version 3 - used by Litewarden, and part of the license of OpenPGP.js
+uBlock Origin Lite 2026.1228.1533 - notice
+========================================================================
+
+Copyright (C) Raymond Hill and the uBlock Origin contributors. License: GNU General Public License, version 3 (GPL-3.0).
+
+uBlock Origin Lite is a separate program, a browser extension, that is delivered next to
+NetSurfer and unchanged, as published in the Chrome Web Store. NetSurfer's own
+license does not apply to it: you may use, copy, change and pass it on under the
+GPL, also commercially. It comes without any warranty.
+uBlock Origin Lite is not affiliated with NetSurfer.
+
+Source code of this version:
+https://github.com/uBlockOrigin/uBOL-home/tree/2026.1228.1533
+https://github.com/gorhill/uBlock
+
+When NetSurfer installs an extension it adds a small script to it, on your own computer,
+so that the extension works in NetSurfer. The licenses of the parts and filter lists
+in it are in its own files.
+
+
+========================================================================
+GNU General Public License, version 3 - used by Litewarden, uBlock Origin Lite, and part of the license of OpenPGP.js
 ========================================================================
 
                     GNU GENERAL PUBLIC LICENSE

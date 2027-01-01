@@ -27,6 +27,23 @@ public class BugTests(BugHost ui) : IClassFixture<BugHost>
 
     static string Link(string url) => $$"""{"items":[{"mimeType":"text/uri-list","data":"{{url}}"}],"dragOperationsMask":7}""";
 
+    /// <summary>A second page reaches the shared worker of the first one, in the same tab and in another.</summary>
+    [Fact]
+    public Task SharedWorkersAnswerEveryPage() => ui.Run(async () =>
+    {
+        var w = await ui.Open(ui.Site + "together");
+        await Until(() => w.ActiveTab!.Title.StartsWith("page "), "the first answer");
+        for (int i = 0; i < 2; i++)
+        {
+            await Js(w.ActiveTab!.Core!, "document.title='old'");
+            await Until(() => w.ActiveTab.Title == "old", "the old page");
+            w.Navigate(ui.Site + "together?" + i);
+            await Until(() => w.ActiveTab.Title.StartsWith("page "), "the answer after opening the site again");
+        }
+        var second = await ui.Open(ui.Site + "together");
+        await Until(() => second.ActiveTab!.Title.StartsWith("page "), "the answer in another window");
+    });
+
     [Fact]
     public Task DropsStayInTheMiniBrowser() => ui.Run(async () =>
     {

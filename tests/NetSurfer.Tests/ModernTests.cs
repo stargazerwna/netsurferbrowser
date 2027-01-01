@@ -207,7 +207,7 @@ public class ModernTests(ModernHost ui) : IClassFixture<ModernHost>
         var x = ui.App.Extensions;
         await x.Ready;
         Assert.Equal("", x.Problem);
-        string[] included = ["Litewarden: Password Manager for Vaultwarden", "NetSurfer Bookmarks", .. HasCipherSeal ? ["NetSurfer CipherSeal"] : Array.Empty<string>()];
+        string[] included = ["Litewarden: Password Manager for Vaultwarden", "NetSurfer Bookmarks", .. HasCipherSeal ? ["NetSurfer CipherSeal"] : Array.Empty<string>(), "uBlock Origin Lite"];
         Assert.Equal(included, x.Items.Select(i => i.Name).Order());
         var folder = MakeExtension(Background);
         string? question = null;
@@ -353,7 +353,7 @@ public class ModernTests(ModernHost ui) : IClassFixture<ModernHost>
         {
             Assert.Equal("Sea", await ui.App.Extensions.InstallFolderAsync(d));
             Assert.Equal(("Sea", "#0a2846"), (ui.App.Skin.Theme.Name, ui.App.Skin.Theme.Back));
-            Assert.Equal(HasCipherSeal ? 3 : 2, ui.App.Extensions.Items.Count);
+            Assert.Equal(HasCipherSeal ? 4 : 3, ui.App.Extensions.Items.Count);
             await Task.Delay(300);
             await Loaded(w);
             await Js(w.ActiveTab!.Core!, "window.pic=new Image(),pic.src='/theme-picture',0");
@@ -372,7 +372,7 @@ public class ModernTests(ModernHost ui) : IClassFixture<ModernHost>
         await ui.App.Extensions.Ready;
         Assert.False(w.ExtensionBar.Items["add"]!.Available);
         // A page of our own stands in for the store.
-        const string page = "https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh";
+        const string page = "https://chromewebstore.google.com/detail/dark-reader/eimadpbcbfnmbkopoojfekhnkhdbieeh";
         var core = w.ActiveTab!.Core!;
         core.AddWebResourceRequestedFilter("https://chromewebstore.google.com/*", Microsoft.Web.WebView2.Core.CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += (_, e) =>
@@ -397,6 +397,7 @@ public class ModernTests(ModernHost ui) : IClassFixture<ModernHost>
         const string id = "ddkjiahejlhfcafbddmgiahcphecmpfh", ad = "https://static.ads-twitter.com/uwt.js";
         var w = await ui.Open(ui.Site + "two");
         await ui.App.Extensions.Ready;
+        await ui.App.Extensions.RemoveAsync(ui.App.Extensions.Items.Single(i => i.Id == id));
         string question = "";
         ui.App.Extensions.Answer = q => { question = q; return true; };
 

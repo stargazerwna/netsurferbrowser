@@ -235,8 +235,20 @@ sealed class OptionsForm : NsDialog
         Check(l["x.pictures"], s.ShowPictures, v => s.ShowPictures = v);
         Check(l["x.scripts"], s.RunScripts, v => s.RunScripts = v);
         Check(l["x.autocomplete"], s.AutoComplete, v => s.AutoComplete = v);
-        Check(l["x.tracking"], s.StrictTracking, v => s.StrictTracking = v);
         Line(l["x.userAgent"], s.UserAgent, t => s.UserAgent = t.ReplaceLineEndings("").Trim());
+
+        NewPage(tabs, l["x.tab.protection"]);
+        Check(l["x.https"], s.HttpsFirst, v => s.HttpsFirst = v);
+        Check(l["x.cookies3"], s.BlockThirdPartyCookies, v => s.BlockThirdPartyCookies = v);
+        Check(l["x.tracking"], s.StrictTracking, v => s.StrictTracking = v);
+        Check(l["x.clean"], s.CleanLinks, v => s.CleanLinks = v);
+        Check(l["x.gpc"], s.PrivacySignal, v => s.PrivacySignal = v);
+        Check(l["x.smart"], s.SmartScreen, v => s.SmartScreen = v);
+        var about = new LinkLabel { Text = l["x.smart.notice"] + " " + l["x.smart.privacy"], AutoSize = true, MaximumSize = new Size(LogicalToDeviceUnits(430), 0), Margin = new Padding(22, 2, 3, 8), LinkColor = app.Skin.Theme.IsDark ? Color.LightSkyBlue : Color.Blue };
+        about.LinkArea = new LinkArea(l["x.smart.notice"].Length + 1, l["x.smart.privacy"].Length);
+        about.LinkClicked += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://aka.ms/privacy") { UseShellExecute = true })?.Dispose(); } catch (System.ComponentModel.Win32Exception) { } };
+        _page.Controls.Add(about);
+        _page.SetColumnSpan(about, 2);
 
         var ok = MakeButton(l["x.ok"], Save, DialogResult.OK);
         var cancel = MakeButton(l["x.cancel"], null, DialogResult.Cancel);
@@ -308,6 +320,13 @@ sealed class OptionsForm : NsDialog
     void Check(string label, bool value, Action<bool> save)
     {
         var c = new CheckBox { Text = label, Checked = value, AutoSize = true, Margin = new Padding(3, 6, 3, 2) };
+        // A long text goes on in a second line. A check box does that only when its size is fixed.
+        const int room = 470; // the form is scaled later
+        if (c.PreferredSize.Width > LogicalToDeviceUnits(room))
+        {
+            int height = TextRenderer.MeasureText(label, Font, new Size(LogicalToDeviceUnits(room - 30), 0), TextFormatFlags.WordBreak).Height * 96 / DeviceDpi + 6;
+            (c.AutoSize, c.CheckAlign, c.TextAlign, c.MinimumSize) = (false, ContentAlignment.TopLeft, ContentAlignment.TopLeft, new Size(room, height));
+        }
         _save.Add(() => save(c.Checked));
         _page.Controls.Add(c, 0, _page.RowCount++);
         _page.SetColumnSpan(c, 2);
@@ -330,6 +349,8 @@ sealed class OptionsForm : NsDialog
         if (profile == null || !Sure("x.clearDataAsk")) return;
         await profile.ClearBrowsingDataAsync(Microsoft.Web.WebView2.Core.CoreWebView2BrowsingDataKinds.AllSite
             | Microsoft.Web.WebView2.Core.CoreWebView2BrowsingDataKinds.DiskCache);
+        _app.Settings.HttpSites.Clear();
+        _app.SaveSettings();
         if (!IsDisposed) MessageBox.Show(this, _app.Lang["x.cleared"], "NetSurfer");
     }
 

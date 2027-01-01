@@ -299,16 +299,92 @@ sealed class NsApp : ApplicationContext
         return $"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{major}.0.0.0 Safari/537.36 Edg/{major}.0.0.0 NSBR/{Version}";
     }
 
-    /// <summary>Prepares a Chromium view: shared engine process, settings and the built-in pages.</summary>
-    public async Task<ErrorPages> InitViewAsync(WebView2 view, bool isPrivate, bool hosted = false)
+    async Task<CoreWebView2Environment> StartEngineAsync()
     {
-        _environment ??= CoreWebView2Environment.CreateAsync(null, PathOf("Engine"), new CoreWebView2EnvironmentOptions
+        await CookieBlocking.PrepareAsync(PathOf("Engine"), Settings);
+        return await CoreWebView2Environment.CreateAsync(null, PathOf("Engine"), new CoreWebView2EnvironmentOptions
         {
             AreBrowserExtensionsEnabled = true,
+            // Crash reports of the engine stay on this computer. Otherwise Windows sends them to Microsoft.
+            IsCustomCrashReportingEnabled = true,
             Language = Lang.Code == "el" ? "el-GR" : "en-US",
             // Given to the whole engine. A setting on one view comes too late for pages that open in a new window, and never reaches shared workers.
             AdditionalBrowserArguments = $"--user-agent=\"{(Settings.UserAgent.Length > 0 ? Settings.UserAgent : NormalAgent).Replace("\"", "")}\"",
         });
+    }
+
+    // ---- Protection ----
+
+    /// <summary>Sites that were opened without https in a private window. Forgotten when NetSurfer ends.</summary>
+    readonly HashSet<string> _privateHttp = [];
+
+    public bool MayUseHttp(string host, bool isPrivate) => _localNames.Contains(host) || (isPrivate ? _privateHttp.Contains(host) : Settings.HttpSites.Contains(host));
+
+    public void AllowHttp(string host, bool isPrivate)
+    {
+        if (MayUseHttp(host, isPrivate)) return;
+        if (isPrivate) { _privateHttp.Add(host); return; }
+        Settings.HttpSites.Add(host);
+        SaveSettings();
+    }
+
+    /// <summary>Sites that the protection is off for in private windows, until NetSurfer ends.</summary>
+    readonly List<string> _privateOpen = [];
+    List<string> OpenSites(bool isPrivate) => isPrivate ? _privateOpen : Settings.OpenSites;
+
+    /// <summary>Whether the user has left the protection on for the site of a page.</summary>
+    public bool IsProtected(string url, bool isPrivate) => !Uri.TryCreate(url, UriKind.Absolute, out var u) || AddressResolver.ParentIn(u.IdnHost, OpenSites(isPrivate)) == null;
+
+    public async Task ProtectAsync(string url, bool isPrivate, bool on)
+    {
+        var host = new Uri(url).IdnHost;
+        if (host.StartsWith("www.", StringComparison.Ordinal)) host = host[4..];
+        var sites = OpenSites(isPrivate);
+        List<string> changed = [host];
+        if (on) while (AddressResolver.ParentIn(host, sites) is { } open) { sites.Remove(open); changed.Add(open); }
+        else if (!sites.Contains(host)) sites.Add(host);
+        if (isPrivate) return; // the engine has no exceptions for cookies there
+        SaveSettings();
+        foreach (var h in changed.Distinct()) await Extensions.BlockAdsAsync(h, on);
+        if (Settings.BlockThirdPartyCookies) foreach (var h in changed.Distinct()) await Extensions.SetCookiesAsync(CookieBlocking.Pattern(h), !on);
+    }
+
+    /// <summary>Names that the local network gives to its own devices, such as the page of a router. Filled while NetSurfer runs.</summary>
+    readonly HashSet<string> _localNames = [];
+    internal static Func<string, CancellationToken, Task<System.Net.IPAddress[]>> Lookup { get; set; } = System.Net.Dns.GetHostAddressesAsync;
+
+    public async Task<bool> IsLocalNameAsync(string host)
+    {
+        if (_localNames.Contains(host)) return true;
+        try
+        {
+            using var stop = new CancellationTokenSource(1500);
+            var all = await Lookup(host, stop.Token).WaitAsync(stop.Token);
+            if (all.Length == 0 || !all.All(AddressResolver.IsLocal)) return false;
+        }
+        catch (Exception e) when (e is System.Net.Sockets.SocketException or OperationCanceledException or ArgumentException) { return false; }
+        _localNames.Add(host);
+        return true;
+    }
+
+    readonly HashSet<Guard>[] _open = [[], []];
+
+    /// <summary>
+    /// The engine has one level for all tabs, and no exceptions. So while a page is open that the protection is off for, it is the engine's normal
+    /// level. NetSurfer's own list and the blocking of cookies still hold in the other tabs.
+    /// </summary>
+    public CoreWebView2TrackingPreventionLevel TrackingLevel(bool isPrivate) =>
+        Settings.StrictTracking && _open[isPrivate ? 1 : 0].Count == 0 ? CoreWebView2TrackingPreventionLevel.Strict : CoreWebView2TrackingPreventionLevel.Balanced;
+
+    public void HasOpenSite(Guard view, bool isPrivate, bool open)
+    {
+        if (open) _open[isPrivate ? 1 : 0].Add(view); else _open[isPrivate ? 1 : 0].Remove(view);
+    }
+
+    /// <summary>Prepares a Chromium view: shared engine process, settings and the built-in pages.</summary>
+    public async Task<ErrorPages> InitViewAsync(WebView2 view, bool isPrivate, bool hosted = false)
+    {
+        _environment ??= StartEngineAsync();
         var env = await _environment;
         var options = env.CreateCoreWebView2ControllerOptions();
         options.IsInPrivateModeEnabled = isPrivate;
@@ -317,7 +393,7 @@ sealed class NsApp : ApplicationContext
         var core = view.CoreWebView2;
         core.AddWebResourceRequestedFilter(AddressResolver.InternalBase + "*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.Document);
         // The engine hands a request from an extension's background script to one view of its own choice, so every view listens.
-        if (!isPrivate) core.AddWebResourceRequestedFilter(AddressResolver.InternalBase + "ext/*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
+        if (!isPrivate) core.AddWebResourceRequestedFilter(AddressResolver.InternalBase + "ext/*", CoreWebView2WebResourceContext.All, ExceptSharedWorkers);
         bool blockingPictures = false;
         core.WebResourceRequested += (_, e) =>
         {
@@ -334,13 +410,16 @@ sealed class NsApp : ApplicationContext
             var s = core.Settings;
             s.IsStatusBarEnabled = false;
             s.IsScriptEnabled = Settings.RunScripts;
+            s.IsReputationCheckingRequired = Settings.SmartScreen;
             s.IsGeneralAutofillEnabled = Settings.AutoComplete && !isPrivate;
             s.IsPasswordAutosaveEnabled = Settings.AutoComplete && !isPrivate;
-            s.UserAgent = Settings.UserAgent.Length > 0 ? Settings.UserAgent : NormalAgent;
+            // The engine already started with this name. Setting it again on a view has the same effect on shared workers as a filter for them,
+            // so only do it when the user has just changed it. From the next start it is the name of the whole engine.
+            var agent = Settings.UserAgent.Length > 0 ? Settings.UserAgent : NormalAgent;
+            if (s.UserAgent != agent) s.UserAgent = agent;
             core.Profile.PreferredColorScheme = Skin.Theme.IsDark ? CoreWebView2PreferredColorScheme.Dark : Skin.Modern ? CoreWebView2PreferredColorScheme.Light : CoreWebView2PreferredColorScheme.Auto;
             core.IsMuted = !Settings.PlaySounds;
-            core.Profile.PreferredTrackingPreventionLevel = Settings.StrictTracking
-                ? CoreWebView2TrackingPreventionLevel.Strict : CoreWebView2TrackingPreventionLevel.Balanced;
+            core.Profile.PreferredTrackingPreventionLevel = TrackingLevel(isPrivate);
             if (blockingPictures == Settings.ShowPictures)
             {
                 blockingPictures = !Settings.ShowPictures;
@@ -357,6 +436,12 @@ sealed class NsApp : ApplicationContext
         if (hosted) core.NavigationCompleted += (_, e) => errors.Handle(e);
         return errors;
     }
+
+    /// <summary>
+    /// With a filter for shared workers, the engine leaves each new page waiting for a shared worker that an earlier page has started.
+    /// Large web applications then open only in part, so no filter of NetSurfer may include them.
+    /// </summary>
+    internal const CoreWebView2WebResourceRequestSourceKinds ExceptSharedWorkers = CoreWebView2WebResourceRequestSourceKinds.Document | CoreWebView2WebResourceRequestSourceKinds.ServiceWorker;
 
     /// <summary>A question from an installed extension. The engine sets the Origin header, so a web page can't pretend to be one.</summary>
     void ExtensionRequest(CoreWebView2Environment env, CoreWebView2WebResourceRequestedEventArgs e)

@@ -63,7 +63,7 @@ public static partial class AddressResolver
         }
         if (!hostLike) return new(AddressKind.Search, text);
 
-        bool local = IsLocalHost(host.Groups["host"].Value);
+        bool local = IsInLocalNetwork(host.Groups["host"].Value);
         return new(AddressKind.Navigate, (local ? "http://" : "https://") + text, !local);
     }
 
@@ -87,6 +87,45 @@ public static partial class AddressResolver
         return b.Length == 4 && (b[0] == 10 || (b[0] == 192 && b[1] == 168) || (b[0] == 172 && b[1] is >= 16 and < 32));
     }
 
+    /// <summary>The host itself or the nearest domain above it that is in a list, or null.</summary>
+    public static string? ParentIn(string host, IEnumerable<string> list)
+    {
+        for (var h = host.ToLowerInvariant(); ;)
+        {
+            if (list.Contains(h)) return h;
+            int dot = h.IndexOf('.');
+            if (dot < 0 || Uri.CheckHostName(host) != UriHostNameType.Dns) return null;
+            h = h[(dot + 1)..];
+        }
+    }
+
+    /// <summary>A web address without https that is not in the local network.</summary>
+    public static bool NeedsHttps(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttp && u.Host.Length > 0 && !IsInLocalNetwork(u.Host);
+
+    static bool IsInLocalNetwork(string h)
+    {
+        if (IsLocalHost(h)) return true;
+        if (IPAddress.TryParse(h.Trim('[', ']'), out var ip)) return IsLocal(ip);
+        h = h.TrimEnd('.');
+        return !h.Contains('.') || new[] { ".local", ".lan", ".home", ".home.arpa", ".internal" }.Any(e => h.EndsWith(e, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>An address of this computer or of the local network.</summary>
+    public static bool IsLocal(IPAddress ip)
+    {
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        var b = ip.GetAddressBytes();
+        return IsLocalHost(ip.ToString()) || (b.Length == 4 ? b[0] == 169 && b[1] == 254 : ip.IsIPv6LinkLocal || ip.IsIPv6UniqueLocal);
+    }
+
+    /// <summary>The built-in page that asks before a site is opened without https.</summary>
+    public static string InsecurePage(string url, bool badCertificate = false) => InternalBase + (badCertificate ? "insecure-certificate" : "insecure") + "?u=" + Uri.EscapeDataString(url);
+
+    /// <summary>The address that the page above asks about.</summary>
+    static string? AskedAbout(Uri page) =>
+        page.AbsolutePath is "/insecure" or "/insecure-certificate" && page.Query.StartsWith("?u=", StringComparison.Ordinal) && Uri.UnescapeDataString(page.Query[3..]) is var url && NeedsHttps(url) ? url : null;
+
     static string? LocalPath(string t)
     {
         t = t.Trim('"');
@@ -107,7 +146,7 @@ public static partial class AddressResolver
 
     /// <summary>Built-in pages show as "netsurfer:start" rather than their internal address.</summary>
     public static string ToDisplay(string url) =>
-        IsInternal(url) ? "netsurfer:" + new Uri(url).PathAndQuery.TrimStart('/') : url;
+        IsInternal(url) ? AskedAbout(new Uri(url)) ?? "netsurfer:" + new Uri(url).PathAndQuery.TrimStart('/') : url;
 
     static string? FromDisplay(string text) =>
         text.StartsWith("netsurfer:", StringComparison.OrdinalIgnoreCase) ? InternalBase + text[10..].TrimStart('/')

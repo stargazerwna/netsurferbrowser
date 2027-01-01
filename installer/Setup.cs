@@ -23,7 +23,7 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("NetSurfer Browser Setup")]
 [assembly: AssemblyProduct("NetSurfer Browser")]
 [assembly: AssemblyCompany("CyberStar Development Team")]
-[assembly: AssemblyCopyright("Copyright \u00a9 1999-2026 Leonidas Papadopoulos")]
+[assembly: AssemblyCopyright("Copyright \u00a9 1999-2027 Leonidas Papadopoulos")]
 [assembly: AssemblyVersion("@VERSION@")]
 [assembly: AssemblyFileVersion("@VERSION@")]
 

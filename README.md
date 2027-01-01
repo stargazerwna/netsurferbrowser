@@ -51,12 +51,12 @@ and extensions in `Extensions`.
 NetSurfer runs Chrome extensions. Open one in the Chrome Web Store or Edge Add-ons and press **Add to NetSurfer** in the address row,
 or use Edit, Extensions, which also takes a `.crx` or `.zip` file or a folder.
 
-NetSurfer Bookmarks, NetSurfer CipherSeal and Litewarden are included, and can be turned off or removed. They are in `src/NetSurfer/Extensions`:
+NetSurfer Bookmarks, NetSurfer CipherSeal, Litewarden and uBlock Origin Lite are included, and can be turned off or removed. They are in `src/NetSurfer/Extensions`:
 `netsurfer-bookmarks.crx` is the signed package from its own site, and `cipherseal.zip` is a build of CipherSeal,
 whose source is private. **`cipherseal.zip` is not in this repository**, so a NetSurfer that you build yourself has no CipherSeal; the official installer has it. CipherSeal's id comes from the key in `Extensions.cs`. Never change that key: the saved vault belongs to the id.
 In that build OpenPGP.js is a file of its own, `assets/openpgp.min.mjs`, unchanged, because its license (LGPL) asks that people can replace it.
-`litewarden.crx` is by others (GPL-3.0) and comes unchanged from the Chrome Web Store, which also updates it. With another version,
-change its version and source link in `THIRD-PARTY-NOTICES.txt`.
+`litewarden.crx` and `ublock-origin-lite.crx` are by others (GPL-3.0) and come unchanged from the Chrome Web Store, which also updates them. With another version,
+change the version and source link in `THIRD-PARTY-NOTICES.txt`.
 
 WebView2 loads extensions but has no toolbar buttons, popups, side panel, badges or shortcuts. NetSurfer adds them, with `shim.js`
 in front of each extension's own scripts. Known limits:
@@ -65,6 +65,22 @@ in front of each extension's own scripts. Known limits:
 - `chrome.bookmarks` and most of `chrome.downloads` do not work, so extensions built around them do not either.
 - "Only when I click" access (`activeTab`) becomes lasting access. The question before installing says so.
 - Updates come when you press "Check for updates". They are not automatic.
+
+## Protection
+
+These are on from the start, and each has a switch in Options, Protection:
+
+- **HTTPS first:** web addresses open over https. When a site has none, or its certificate is not valid, NetSurfer asks before it opens it over http, and remembers a yes for that site. Forms that are sent over http are left as they are. Addresses and names in the local network open without a question.
+- **Ads are blocked** by the included extension uBlock Origin Lite, but not in private windows, where no extension runs.
+- **Cookies from other sites are blocked,** except between a few addresses of the same company that stop working without them (`CookieBlocking.Sisters`). WebView2 has no setting for it, so NetSurfer writes Chromium's own setting into the profile of the engine before it starts.
+- **Trackers are blocked** by the engine's strict tracking prevention and by the list in `src/NetSurfer.Core/Tracking.cs`, which also works in private windows. It is a short list of large companies.
+- **Clean links:** codes such as `fbclid` and `utm_source` are taken out of addresses, and known addresses that only count a click are skipped.
+- **Global Privacy Control:** pages get the `Sec-GPC` header and `navigator.globalPrivacyControl`. Pictures, scripts and other parts of a page are asked for without the header.
+- **Microsoft Defender SmartScreen**, which sends information to Microsoft.
+
+The shield next to the star (in the classic themes: in the status bar) shows how many ads and trackers were blocked on the page and turns the protection off for the site.
+While such a site is open, the engine uses its balanced level for all tabs, because it has no exceptions. In a private window the cookies stay blocked there too.
+Crash reports of the engine stay on the computer. Microsoft still collects the diagnostic data of WebView2 that the settings of Windows allow.
 
 ## Error pages
 
@@ -87,7 +103,7 @@ The APK goes to `/4/` on the web site, beside the page that links to it, togethe
 ## User agent
 
 NetSurfer III was `Mozilla/4.0 (compatible; NetsurferIII; Win32; NSBR 3.0)`. NetSurfer 4 sends the normal Chromium text with
-`NSBR/` and the first two numbers of the version at the end, such as `NSBR/4.3`. To find both, look for `NSBR`. You can set another text in Options, Browsing.
+`NSBR/` and the first two numbers of the version at the end, such as `NSBR/4.4`. To find both, look for `NSBR`. You can set another text in Options, Browsing.
 
 ## Build it
 
@@ -98,7 +114,7 @@ Needs the .NET 10 SDK.
     dotnet publish src/NetSurfer -c Release -o dist
 
 The tests open real NetSurfer windows for about three minutes, and two tests need the Internet. With `NETSURFER_STORE=1` one more
-test installs uBlock Origin Lite from the Chrome Web Store into a temporary profile and checks that it blocks. Set `NETSURFER_SHOTS` to a folder to get screenshots.
+test installs an extension from the Chrome Web Store into a temporary profile. Set `NETSURFER_SHOTS` to a folder to get screenshots.
 
 | Folder | |
 |---|---|

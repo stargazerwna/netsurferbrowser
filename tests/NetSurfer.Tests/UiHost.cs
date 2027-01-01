@@ -70,6 +70,8 @@ public class UiHost : IDisposable
         ["/workers"] = "<title>Workers</title><script>new SharedWorker('/shared.js');navigator.serviceWorker.register('/sw.js')</script>",
         ["/shared.js"] = "fetch('/seen-shared?'+encodeURIComponent(navigator.userAgent))",
         ["/sw.js"] = "self.oninstall=e=>e.waitUntil(fetch('/seen-sw?'+encodeURIComponent(navigator.userAgent)))",
+        ["/together"] = "<title>wait</title><script>const w=new SharedWorker('/together.js');w.port.onmessage=e=>document.title=e.data</script>",
+        ["/together.js"] = "let n=0;onconnect=e=>e.ports[0].postMessage('page '+ ++n)",
         ["/script"] = "<title>Off</title><script>document.title='On'</script>",
     };
 

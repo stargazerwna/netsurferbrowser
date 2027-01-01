@@ -5,7 +5,9 @@ using System.Text.RegularExpressions;
 
 namespace NetSurfer.Core;
 
-public sealed record PageInfo(string Url, string Title, string Security, SiteSettings? Site = null);
+/// <param name="Protected">Whether the protection is on for the site, or null for pages that are not on the web.</param>
+/// <param name="Blocked">How many trackers were blocked on the page.</param>
+public sealed record PageInfo(string Url, string Title, string Security, SiteSettings? Site = null, bool? Protected = null, int Blocked = 0);
 
 /// <summary>What one web site may do. Holds only what differs from "ask", under the names in <see cref="Names"/>.</summary>
 public sealed record SiteSettings(string Origin, IReadOnlyDictionary<string, bool> Allowed)
@@ -57,6 +59,8 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
             "notices" => Shell("THIRD-PARTY-NOTICES", $"<pre lang=en>{E(Original("notices.txt"))}</pre>", "pre { white-space: pre-wrap; }"),
             "gohome" => Original("gohome.htm"),
             "releases" => ReleasesPage(),
+            "insecure" => InsecureAsk(q.GetValueOrDefault("u", ""), "x.http"),
+            "insecure-certificate" => InsecureAsk(q.GetValueOrDefault("u", ""), "x.http.cert"),
             _ => null,
         };
     }
@@ -111,6 +115,12 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
     static string Anchor(string url, string text, string? tip = null) =>
         AddressResolver.IsSafeToStore(url) ? $"<a href=\"{E(url)}\" title=\"{E(tip ?? url)}\">{E(text.Length > 0 ? text : url)}</a>" : E(text);
 
+    const string MessageCss = """
+            main { max-width: 620px; margin: 12vh auto 0; } main > img { display: block; margin-left: -12px; } h1 { font-size: 26px; line-height: 1.25; margin: 14px 0; }
+            p { margin: 14px 0; } .again { display: inline-block; margin-right: 14px; padding: 8px 18px; font-weight: bold; border: 1px solid var(--btnline); border-radius: var(--r); background: var(--btn); color: var(--btnfg); }
+            .again:hover { background: var(--btnhot); color: var(--btnfg); text-decoration: none; } footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); }
+        """;
+
     /// <summary>Shown when a page can't be loaded, in place of the engine's own page.</summary>
     public string ErrorPage(string url, LoadError error, int httpStatus = 0)
     {
@@ -139,11 +149,7 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
             <p class=dim>{E(AddressResolver.ToDisplay(url))}{(code > 0 ? $"<br>HTTP {code}" : "")}</p>
             <p>{again} <a href="{AddressResolver.Start}">{T("x.err.start")}</a></p>
             <footer class=dim>NetSurfer Browser</footer></main>
-            """, """
-            main { max-width: 620px; margin: 12vh auto 0; } main > img { display: block; margin-left: -12px; } h1 { font-size: 26px; line-height: 1.25; margin: 14px 0; }
-            p { margin: 14px 0; } .again { display: inline-block; margin-right: 14px; padding: 8px 18px; font-weight: bold; border: 1px solid var(--btnline); border-radius: var(--r); background: var(--btn); color: var(--btnfg); }
-            .again:hover { background: var(--btnhot); color: var(--btnfg); text-decoration: none; } footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); }
-            """);
+            """, MessageCss);
     }
 
     /// <summary>Shown while a site that gave no answer over https is tried over http. Appears only when that takes a moment. The id lets ErrorPages replace it.</summary>
@@ -183,6 +189,7 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
         bool picture = _theme.Picture.Length > 0;
         return Shell("NetSurfer", $"""
             <main><header><img src="/asset/netsurfer.webp" alt="NetSurfer" width=150 height=150></header>
+            {ProtectionNotice}
             <form action="/go"><input name=q autofocus autocomplete=off aria-label="{T("x.startBox")}" placeholder="{T("x.startBox")}"><button>GoNet!</button></form>
             <p class=dim>{E(string.Format(CultureInfo.InvariantCulture, lang["x.searchWith"], settings.SearchEngine))}</p>
             <nav class=tiles aria-label="{T("f0mnuBmk0")}">{string.Concat(pages.Select(p => Tile(p.Url, p.Title, p.Tip)))}</nav>
@@ -198,7 +205,7 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
             .tile:hover { text-decoration: none; color: var(--fg); border-color: var(--btn); } .tile img { border-radius: 6px; }
             .tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
             section { margin: 30px 0 20px; } section ul { list-style: none; padding: 0; } li { margin: 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } small { margin-left: 8px; }
-            """);
+            """ + NoticeCss);
     }
 
     string ClassicStartPage()
@@ -214,6 +221,7 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
             {Box(T("f0mnuBmk0"), marks, T("x.noBookmarks"), $"<a href=\"/bookmarks\">{T("x.all")}</a>")}
             {Box(T("x.recent"), recent, T("x.noHistory"), $"<a href=\"/history\">{T("x.all")}</a>")}
             </aside><article><img src="/asset/netsurfer.webp" alt="NetSurfer" width=230 height=230>
+            {ProtectionNotice}
             <form action="/go"><input name=q autofocus autocomplete=off aria-label="{T("x.startBox")}" placeholder="{T("x.startBox")}"><button>GoNet!</button></form>
             <p>{E(string.Format(CultureInfo.InvariantCulture, lang["x.searchWith"], settings.SearchEngine))}</p></article></main>
             """, """
@@ -226,7 +234,7 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
               background: radial-gradient(circle at 50% 32%, #fffd 0, #fff0 34%), repeating-conic-gradient(from 8deg at 50% 32%, #fff3 0 1.2deg, #fff0 1.2deg 19deg, #2338c833 23deg 27deg, #fff0 33deg), repeating-radial-gradient(circle at -12% 118%, #fff0 0 60px, #ffffff66 64px, #6f748a55 70px, #fff0 84px 130px), linear-gradient(135deg, #4c6ee6, #a9adc4 38%, #8f95d6 62%, #eceef6); }
             form { display: flex; max-width: 560px; margin: 24px auto 8px; } form input { flex: 1; font-size: 15px; } button { border-radius: 0; }
             @media (max-width: 620px) { main { flex-direction: column-reverse; } aside { width: auto; } }
-            """);
+            """ + NoticeCss);
     }
 
     string HistoryPage(string search)
@@ -306,6 +314,11 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
     string SitePart(SiteSettings site)
     {
         var sb = new StringBuilder($"<h2>{T("x.site")}</h2><p><small>{E(site.Origin)}</small></p><table class=site>");
+        if (Info?.Protected is { } on)
+        {
+            string Choice(bool way) => way == on ? $"<b>{T(way ? "x.shield.on" : "x.shield.off")}</b>" : $"<a href=\"nic:site.shield({E(Uri.EscapeDataString($"{(way ? "on" : "off")}|{site.Origin}"))})\">{T(way ? "x.shield.on" : "x.shield.off")}</a>";
+            sb.Append($"<tr><th>{T("x.shield")}<br><small>{E(string.Format(CultureInfo.InvariantCulture, lang["x.shield.count"], Info.Blocked))}</small></th><td>{Choice(true)}{Choice(false)}</td></tr>");
+        }
         foreach (var name in SiteSettings.Names)
         {
             var now = !site.Allowed.TryGetValue(name, out var allowed) ? "ask" : allowed ? "allow" : "block";
@@ -344,11 +357,37 @@ public sealed class Pages(Lang lang, Settings settings, History history, Func<IR
         return r.ReadToEnd();
     }
 
+    /// <summary>Microsoft asks programs with SmartScreen to tell their users about it.</summary>
+    string SmartScreenNotice => $"{T("x.smart.notice")} <a href=\"https://aka.ms/privacy\">{T("x.smart.privacy")}</a> &middot; <a href=\"https://learn.microsoft.com/legal/microsoft-edge/privacy#smartscreen\">SmartScreen</a>";
+
+    string ProtectionNotice => settings.ProtectionSeen ? "" : $"<aside class=\"notice{(_theme.Classic == null ? "" : " old")}\"><b>{T("x.prot.t")}</b><p>{T("x.prot")}</p><p>{SmartScreenNotice}</p><a class=ok href=\"nic:protection.seen\">{T("x.ok")}</a></aside>";
+
+    const string NoticeCss = """
+         .notice { box-sizing: border-box; width: auto; max-width: 620px; margin: 0 auto 20px; padding: 14px 18px; text-align: left; background: var(--card, var(--bg)); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r); } .notice p { margin: 8px 0; } .notice a { color: var(--link); }
+         .notice.old { background: #fffff4; color: #000; border: 1px solid #000080; } .notice.old a:not(.ok) { color: #0000c0; text-decoration: underline; }
+         .notice .ok { display: inline-block; margin-top: 4px; padding: 5px 18px; font-weight: bold; border: 1px solid var(--btnline); border-radius: var(--r); background: var(--btn); color: var(--btnfg); }
+        """;
+
+    /// <summary>Asks before a site is opened without https.</summary>
+    string InsecureAsk(string url, string why)
+    {
+        if (!AddressResolver.NeedsHttps(url)) return Shell("NetSurfer", "");
+        var uri = new Uri(url);
+        return Shell(E(uri.Host), $"""
+            <main><img src="/asset/netsurfer.webp" alt="" width=120 height=120>
+            <h1>{E(string.Format(CultureInfo.InvariantCulture, lang["x.http.t"], uri.Host))}</h1>
+            <p>{T(why)}</p>
+            <p class=dim>{E(url)}</p>
+            <p><a class=again href="{AddressResolver.Start}">{T("x.err.start")}</a> <a href="nic:http.allow({E(Uri.EscapeDataString(uri.AbsoluteUri))})">{T("x.http.open")}</a></p>
+            <footer class=dim>NetSurfer Browser</footer></main>
+            """, MessageCss);
+    }
+
     string AboutPage() => Shell(T("f0mnuHelp8"), $"""
         <main><img src="/asset/netsurfer.webp" alt="NetSurfer" width=170 height=170><h1>NetSurfer Browser {E(version)}</h1>
-        <p>{T("x.about.engine")}</p><p>CyberStar Development Team<br>&copy; 1999&ndash;2026 <a href="https://nerdid.lpapadopoulos.com/">Leonidas Papadopoulos</a></p>
+        <p>{T("x.about.engine")}</p><p>CyberStar Development Team<br>&copy; 1999&ndash;2027 <a href="https://nerdid.lpapadopoulos.com/">Leonidas Papadopoulos</a></p>
         <p><a href="https://netsurferbrowser.com/">netsurferbrowser.com</a> &middot; <a href="/releases">{T("f0mnuHelp2")}</a> &middot; <a href="/license">{T("x.license")}</a></p>
-        <p>{SupportLink}</p></main>
+        <p>{SupportLink}</p><p class=dim><small>{SmartScreenNotice}</small></p></main>
         """, "main { text-align: center; margin-top: 6vh; } h1 { margin-top: 16px; }");
 
     /// <summary>LICENSE.md, with the few kinds of Markdown that it uses.</summary>

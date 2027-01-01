@@ -32,7 +32,7 @@ sealed partial class MainForm : Form
     readonly MiniBrowser _mini;
     // No sizing grip: the last item disappears when it would touch it.
     readonly StatusStrip _status = new() { SizingGrip = false, ShowItemToolTips = true };
-    readonly ToolStripStatusLabel _stateIcon = new(), _statusText = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
+    readonly ToolStripStatusLabel _shield = new() { Visible = false }, _stateIcon = new(), _statusText = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
     readonly ToolStripStatusLabel _key = new(), _online = new(), _mail = new() { IsLink = true, LinkColor = Color.Navy };
     readonly BusyLabel _busy = new();
     readonly ToolTip _tips = new();
@@ -69,7 +69,7 @@ sealed partial class MainForm : Form
         _fullRow.Controls.AddRange([_full, _fullLogo]);
         _body.Controls.AddRange([_pages, _tabSplit, _tabList, _splitter, _info, _rail]);
         _body.Controls.Add(_mini);
-        _status.Items.AddRange([_stateIcon, _statusText, _key, _busy, _zoom, _online, _mail]);
+        _status.Items.AddRange([_stateIcon, _statusText, _shield, _key, _busy, _zoom, _online, _mail]);
         // Docking works from the last control to the first.
         Controls.AddRange([_body, _tabBar, _links, _addressRow, _navRow, _menu, _caption, _fullRow, _status]);
         MainMenuStrip = _menu;
@@ -301,12 +301,14 @@ sealed partial class MainForm : Form
         _tabBar.MenuClicked += ShowMainMenu;
         _field.IconClicked += () => TogglePanel("info");
         _field.StarClicked += StarClicked;
+        _field.ShieldClicked += () => ShieldClicked(_field, new Point(_field.Width - LogicalToDeviceUnits(64), _field.Height + LogicalToDeviceUnits(4)));
         _noteTimer.Tick += (_, _) => { _noteTimer.Stop(); _note = ""; UpdateChrome(); };
         Disposed += (_, _) => { _noteTimer.Dispose(); _starTip.Dispose(); };
         _logo.Click += (_, _) => Navigate("https://netsurferbrowser.com/");
         _status.ItemClicked += (_, e) =>
         {
             if (e.ClickedItem == _mail) Shell("mailto:");
+            else if (e.ClickedItem == _shield) ShieldClicked(_status, new Point(_shield.Bounds.Left, 0));
             else if (e.ClickedItem == _zoom) SetZoom(1);
             else if (e.ClickedItem == _statusText && _blockedPopup is { } url) { _blockedPopup = null; OpenTab(url, true); }
         };
@@ -374,6 +376,7 @@ sealed partial class MainForm : Form
         var tab = new BrowserTab(_app, IsPrivate);
         tab.Changed += OnTabChanged;
         tab.NewWindow += OnNewWindow;
+        tab.BlockedChanged += t => { if (t == _active) UpdateShield(); };
         tab.CloseRequested += CloseTab;
         tab.SearchRequested += (t, text) => Go(t, text, false);
         tab.Command += (t, nic, source) => { if (t == _active) RunNic(nic, source); };
@@ -508,7 +511,7 @@ sealed partial class MainForm : Form
         if (!IsDisposed && t == _active && _info.Visible && _info.Page == "info") _info.PageChanged(InfoFor(t));
     }
 
-    PageInfo InfoFor(BrowserTab t) => new(t.Url, t.Title, SecurityText(t), t.Site);
+    PageInfo InfoFor(BrowserTab t) => new(t.Url, t.Title, SecurityText(t), t.Site, t.Protected, t.Blocked);
 
     string SecurityText(BrowserTab t) =>
         AddressResolver.IsInternal(t.Url) ? L["x.builtIn"]
@@ -540,6 +543,7 @@ sealed partial class MainForm : Form
             Enable(bar, "Stop", t.Busy);
         }
         if (Modern) UpdateModern(t);
+        UpdateShield();
         ShowStoreButton();
         if (_nav.Items["WebInfo"] is ToolStripButton w) w.Checked = _info.Visible;
         if (_nav.Items["MiniBrowser"] is ToolStripButton m) m.Checked = _mini.Visible;
@@ -726,6 +730,14 @@ sealed partial class MainForm : Form
             case "site.set":
                 if (SiteSettings.ParseCommand(target) is { } c) ChangeSite(c.Origin, t => t.SetSiteAsync(c.Name, c.Allow));
                 break;
+            case "site.shield":
+                if (target.Split('|', 2) is ["on" or "off", var at] p && _active?.Site?.Origin == at) Protect(p[0] == "on");
+                break;
+            case "protection.seen":
+                S.ProtectionSeen = true;
+                _app.SaveSettings();
+                _active?.Reload(false);
+                break;
             case "site.reset":
                 ChangeSite(target, async t => { foreach (var name in t.Site!.Allowed.Keys.ToList()) await t.SetSiteAsync(name, null); });
                 break;
@@ -871,6 +883,41 @@ sealed partial class MainForm : Form
         _zoom.Text = $"{t.View.ZoomFactor * 100:0} %";
         _zoom.ToolTipText = L["x.zoomReset"];
         foreach (var b in _rail.Items.OfType<ToolStripButton>()) b.Checked = b.Name == "mini" ? _mini.Visible : b.Name == "online" ? OnlineBookmarksShown : _info.Visible && b.Name == _info.Page;
+    }
+
+    /// <summary>Turns the protection on or off for the site in the active tab, and loads the page again.</summary>
+    async void Protect(bool on)
+    {
+        if (_active is not { Protected: { } now } t || now == on) return;
+        try { await _app.ProtectAsync(t.Url, IsPrivate, on); }
+        // The choice is saved, and the cookies follow at the next start.
+        catch (Exception e) when (e is COMException or InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException or TimeoutException) { }
+        if (IsDisposed || !_tabs.Contains(t)) return;
+        t.Reload(false);
+        UpdateChrome();
+    }
+
+    void ShieldClicked(Control at, Point where)
+    {
+        if (_active is not { Protected: { } on } t) return;
+        var host = new Uri(t.Url).Host;
+        var count = Item(string.Format(L["x.shield.count"], t.Blocked), () => { });
+        count.Enabled = false;
+        var choice = Item(string.Format(L["x.shield.for"], host), () => Protect(!on));
+        ((ToolStripMenuItem)choice).Checked = on;
+        ShowPopup(at, where, [count, choice, Sep(), Item(L["x.shield.more"], () => ShowInfo("info"))]);
+    }
+
+    string ShieldTip(BrowserTab t) => t.Protected == false ? L["x.shield.isOff"] : string.Format(L["x.shield.count"], t.Blocked);
+
+    void UpdateShield()
+    {
+        if (_active is not { } t || IsDisposed) return;
+        _field.ShowShield(t.Protected, t.Blocked, ShieldTip(t));
+        _shield.Visible = !Modern && t.Protected != null;
+        _shield.Text = t.Protected == false ? "" : t.Blocked.ToString();
+        _shield.ToolTipText = _shield.AccessibleName = ShieldTip(t);
+        _shield.Image = Glyph.Image(Glyph.Shield, LogicalToDeviceUnits(16), t.Protected == false ? Color.Firebrick : Color.FromArgb(0, 0, 128));
     }
 
     /// <summary>The empty star saves the page and says so. The full star opens a menu, so that a second click does not silently delete the bookmark.</summary>

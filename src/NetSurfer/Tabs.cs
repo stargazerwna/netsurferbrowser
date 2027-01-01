@@ -10,7 +10,9 @@ sealed class BrowserTab : IDisposable
 {
     readonly NsApp _app;
     readonly bool _private;
-    string? _httpFallback;
+    Guard? _guard;
+    /// <summary>An address that was typed without http or https, which https was put in front of.</summary>
+    string? _assumed;
     string? _pending;
     string _securityState = "";
     bool _disposed;
@@ -103,6 +105,8 @@ sealed class BrowserTab : IDisposable
         var errors = _errors = await _app.InitViewAsync(View, _private);
         if (_disposed) return;
         var core = View.CoreWebView2;
+        _guard = new Guard(_app, View, _private);
+        _guard.BlockedChanged += OnBlocked;
         core.NavigationStarting += OnStarting;
         core.LaunchingExternalUriScheme += (_, e) => { if (TryCommand(e.Uri, e.IsUserInitiated)) e.Cancel = true; };
         core.SourceChanged += (_, _) => { Url = core.Source; Raise(); };
@@ -117,7 +121,6 @@ sealed class BrowserTab : IDisposable
         core.FaviconChanged += async (_, _) => await LoadIconAsync(core);
         core.NewWindowRequested += (_, e) => NewWindow?.Invoke(this, e);
         _app.Extensions.Start(_private ? null : core.Profile);
-        core.DownloadStarting += (_, _) => _httpFallback = null; // a download also ends its navigation with an error
         core.WindowCloseRequested += (_, _) => CloseRequested?.Invoke(this);
         core.ContainsFullScreenElementChanged += (_, _) => FullScreenChanged?.Invoke(this);
         core.ProcessFailed += OnProcessFailed;
@@ -137,13 +140,15 @@ sealed class BrowserTab : IDisposable
 
     public void Navigate(Address address)
     {
-        _httpFallback = address.CanFallBackToHttp ? address.Value : null;
+        _assumed = address.CanFallBackToHttp ? address.Value : null;
         Go(address.Value);
     }
 
     void Go(string url)
     {
         if (Core == null) { _pending = url; Url = url; return; }
+        if (_assumed is { } typed) _guard?.Assumed(typed);
+        _assumed = null;
         try { Core.Navigate(url); }
         catch (ArgumentException) { SearchRequested?.Invoke(this, url); }
     }
@@ -158,7 +163,7 @@ sealed class BrowserTab : IDisposable
 
     public void Stop()
     {
-        _httpFallback = null;
+        _guard?.Forget();
         Core?.Stop();
     }
 
@@ -171,10 +176,11 @@ sealed class BrowserTab : IDisposable
             View.BeginInvoke(() => SearchRequested?.Invoke(this, text));
             return;
         }
+        bool replaced = _guard!.Starting(e);
         Busy = true;
         Crashed = false;
         Status = AddressResolver.ToDisplay(e.Uri);
-        if (!e.IsRedirected) { Icon = null; }
+        if (!e.IsRedirected && !replaced) { Icon = null; }
         Raise();
     }
 
@@ -182,6 +188,7 @@ sealed class BrowserTab : IDisposable
     {
         if (Nic.Parse(url) is not { } nic) return false;
         var source = AddressResolver.IsInternal(Core!.Source) ? NicSource.InternalPage : NicSource.WebPage;
+        if (_guard!.Run(nic, source)) return true;
         // A web page may only use a command as the result of a click.
         if (source == NicSource.InternalPage || byUser) View.BeginInvoke(() => Command?.Invoke(this, nic, source));
         return true;
@@ -190,17 +197,9 @@ sealed class BrowserTab : IDisposable
     void OnCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
         var core = View.CoreWebView2;
-        var fallback = _httpFallback;
-        _httpFallback = null;
-        // The address was typed without a scheme and https got no answer at all: try http, as other browsers do.
-        if (!e.IsSuccess && fallback != null && e.HttpStatusCode == 0 && core.Source.StartsWith("https:", StringComparison.Ordinal)
-            && e.WebErrorStatus is CoreWebView2WebErrorStatus.Unknown
-            or CoreWebView2WebErrorStatus.CannotConnect or CoreWebView2WebErrorStatus.ConnectionAborted or CoreWebView2WebErrorStatus.ConnectionReset
-            or CoreWebView2WebErrorStatus.ServerUnreachable or CoreWebView2WebErrorStatus.Timeout)
-        {
-            _ = TryHttpAsync(e, "http://" + fallback["https://".Length..]);
-            return;
-        }
+        if (_guard!.Completed(e, out var open)) return;
+        // The site gave no answer over https, and may be opened without.
+        if (open != null) { _ = TryHttpAsync(e, open); return; }
         _errors?.Handle(e);
         Busy = false;
         Status = "";
@@ -242,6 +241,21 @@ sealed class BrowserTab : IDisposable
         Crashed = true;
         Status = _app.Lang["x.crashed"];
         Raise();
+    }
+
+    /// <summary>How many requests to trackers were blocked on this page.</summary>
+    public int Blocked => _guard?.Blocked ?? 0;
+    /// <summary>Whether the protection is on for the site, or null for pages that are not on the web.</summary>
+    public bool? Protected => SiteSettings.OriginOf(Url) == null ? null : _app.IsProtected(Url, _private);
+    public event Action<BrowserTab>? BlockedChanged;
+    bool _telling;
+
+    /// <summary>A page can have many of them in a moment, and the window needs to show only the last number.</summary>
+    void OnBlocked()
+    {
+        if (_telling || _disposed) return;
+        _telling = true;
+        _app.UiPost(async () => { await Task.Delay(100); _telling = false; if (!_disposed) BlockedChanged?.Invoke(this); });
     }
 
     void Raise() { if (!_disposed) Changed?.Invoke(this); }

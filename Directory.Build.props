@@ -3,9 +3,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>4.3.3</Version>
+    <Version>4.4.0</Version>
     <Product>NetSurfer Browser</Product>
     <Company>CyberStar Development Team</Company>
-    <Copyright>Copyright © 1999-2026 Leonidas Papadopoulos</Copyright>
+    <Copyright>Copyright © 1999-2027 Leonidas Papadopoulos</Copyright>
   </PropertyGroup>
 </Project>

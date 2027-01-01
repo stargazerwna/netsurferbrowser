@@ -98,7 +98,7 @@ public class WindowTests(UiHost ui) : IClassFixture<UiHost>
         try
         {
             var w = await ui.Open(ui.Site + "one");
-            Assert.Matches(@"^Mozilla/5\.0 \(Windows NT .*Chrome/\d+.* NSBR/4\.3$", ui.LastAgent);
+            Assert.Matches(@"^Mozilla/5\.0 \(Windows NT .*Chrome/\d+.* NSBR/4\.4$", ui.LastAgent);
             Assert.Equal(ui.LastAgent, await Js(w.ActiveTab!.Core!, "navigator.userAgent"));
             s.UserAgent = "Mozilla/4.0 (compatible; NetsurferIII; Win32; NSBR 3.0)";
             ui.App.ApplySettings();
@@ -109,7 +109,7 @@ public class WindowTests(UiHost ui) : IClassFixture<UiHost>
             ui.App.ApplySettings();
             w.Navigate(ui.Site + "one");
             await Loaded(w, "/one");
-            Assert.EndsWith(" NSBR/4.3", ui.LastAgent);
+            Assert.EndsWith(" NSBR/4.4", ui.LastAgent);
         }
         finally { s.UserAgent = ""; ui.App.ApplySettings(); }
     });
@@ -122,7 +122,7 @@ public class WindowTests(UiHost ui) : IClassFixture<UiHost>
         var w = await ui.Open(ui.Site + "popup");
         await Click(w.ActiveTab!.Core!, "#p");
         await Until(() => w.Tabs.Count == 2 && w.ActiveTab!.Title == "Child", "the new tab");
-        Assert.EndsWith(" NSBR/4.3", await Js(w.ActiveTab!.Core!, "navigator.userAgent"));
+        Assert.EndsWith(" NSBR/4.4", await Js(w.ActiveTab!.Core!, "navigator.userAgent"));
         w.PressButton("MiniBrowser");
         await Until(() => w.Mini.View.CoreWebView2?.DocumentTitle == "Child", "the MiniBrowser");
         w.ShowCompare(ui.Site + "two", true);
@@ -132,8 +132,8 @@ public class WindowTests(UiHost ui) : IClassFixture<UiHost>
         await ui.Open(ui.Site + "one", true);
         w.Navigate(ui.Site + "workers");
         await Until(() => { lock (ui.Requests) return ui.Requests.Count(r => r.StartsWith("/seen-")) == 2; }, "both workers");
-        lock (ui.Agents) Assert.Equal([], ui.Agents.Where(a => !a.Agent.EndsWith(" NSBR/4.3")));
-        lock (ui.Requests) Assert.Equal([], ui.Requests.Where(r => r.StartsWith("/seen-") && !r.EndsWith(" NSBR/4.3")));
+        lock (ui.Agents) Assert.Equal([], ui.Agents.Where(a => !a.Agent.EndsWith(" NSBR/4.4")));
+        lock (ui.Requests) Assert.Equal([], ui.Requests.Where(r => r.StartsWith("/seen-") && !r.EndsWith(" NSBR/4.4")));
     });
 
     static void Press(ToolStrip bar, ToolStripItem item, MouseButtons button)

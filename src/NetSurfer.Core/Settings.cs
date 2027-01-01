@@ -54,7 +54,25 @@ public sealed class Settings
     public bool ShowPictures { get; set; } = true;
     public bool RunScripts { get; set; } = true;
     public bool AutoComplete { get; set; } = true;
-    public bool StrictTracking { get; set; }
+    /// <summary>The name in the file is new, because the default was off before version 4.4 and everybody has that saved.</summary>
+    [JsonPropertyName("StrictProtection")]
+    public bool StrictTracking { get; set; } = true;
+    /// <summary>Read when the engine starts.</summary>
+    public bool BlockThirdPartyCookies { get; set; } = true;
+    /// <summary>Sites that the user has turned the protection off for.</summary>
+    public List<string> OpenSites { get; set; } = [];
+    /// <summary>Open web addresses over https, and ask before opening a site without it.</summary>
+    public bool HttpsFirst { get; set; } = true;
+    /// <summary>Hosts that the user has allowed to be opened without https.</summary>
+    public List<string> HttpSites { get; set; } = [];
+    /// <summary>Microsoft Defender SmartScreen, which warns about dangerous sites and downloads.</summary>
+    public bool SmartScreen { get; set; } = true;
+    /// <summary>Take tracking codes out of addresses, and go past addresses that only count clicks.</summary>
+    public bool CleanLinks { get; set; } = true;
+    /// <summary>Tell sites not to sell or share the visitor's data: Global Privacy Control.</summary>
+    public bool PrivacySignal { get; set; } = true;
+    /// <summary>The user has closed the notice about these on the start page.</summary>
+    public bool ProtectionSeen { get; set; }
     public bool CheckForUpdates { get; set; } = true;
     public DateTime NextUpdateCheck { get; set; }
     /// <summary>Keep the bookmarks the same as those on bookmarks.netsurferbrowser.com. Only the user turns it on.</summary>
@@ -89,6 +107,8 @@ public sealed class Settings
         SafeFile.Write(path, JsonSerializer.Serialize(this, Json));
     }
 
+    static List<string> Hosts(List<string>? names) => (names ?? []).Where(h => h != null && Uri.CheckHostName(h) != UriHostNameType.Unknown).Distinct().ToList();
+
     Settings Fix()
     {
         if (!SearchChosen && SearchEngine == "Google") SearchEngine = "Startpage";
@@ -102,6 +122,8 @@ public sealed class Settings
         if (ModernButtons.Count == 0) ModernButtons = [.. DefaultModernButtons];
         Theme ??= Core.Theme.Automatic;
         OwnThemes = (OwnThemes ?? []).Where(t => t != null).Select(t => t.Fix()).ToList();
+        OpenSites = Hosts(OpenSites);
+        HttpSites = Hosts(HttpSites);
         WebPanels = (WebPanels ?? []).Where(u => u != null && AddressResolver.IsWeb(u)).Distinct().ToList();
         HistoryDays = Math.Clamp(HistoryDays, 0, 3650);
         WebInfoWidth = Math.Clamp(WebInfoWidth, 160, 2000);

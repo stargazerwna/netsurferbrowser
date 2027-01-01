@@ -12,7 +12,7 @@ static class Glyph
     public const char Back = '\uE72B', Forward = '\uE72A', Reload = '\uE72C', Stop = '\uE711', Home = '\uE80F', Search = '\uE721', Print = '\uE749', FullScreen = '\uE740',
         History = '\uE81C', Translate = '\uE8C1', Mini = '\uE8A7', Info = '\uE946', Add = '\uE710', Close = '\uE8BB', Minimize = '\uE921', Maximize = '\uE922', Restore = '\uE923',
         Lock = '\uE72E', Star = '\uE734', StarFull = '\uE735', Bookmarks = '\uE8F1', Cloud = '\uE753', Download = '\uE896', Settings = '\uE713', Themes = '\uE790', Extensions = '\uEA86',
-        Folder = '\uE8B7', Globe = '\uE774', Help = '\uE897', Compare = '\uE89F', File = '\uE8A5';
+        Folder = '\uE8B7', Globe = '\uE774', Help = '\uE897', Compare = '\uE89F', File = '\uE8A5', Shield = '\uEA18';
 
     static readonly string Family = new[] { "Segoe Fluent Icons", "Segoe MDL2 Assets" }.FirstOrDefault(f => FontFamily.Families.Any(x => x.Name == f)) ?? "Segoe UI Symbol";
     static readonly ConcurrentDictionary<(char, int, int), Bitmap> Cache = new();
@@ -183,7 +183,10 @@ sealed class AddressField : Panel
     readonly Panel _clip = new();
     readonly ComboBox _box;
     char _icon = Glyph.Globe;
-    bool _marked, _hotLeft, _hotRight;
+    bool _marked, _hotLeft, _hotRight, _hotShield;
+    bool? _protected;
+    int _blocked;
+    readonly ToolTip _tip = new();
 
     public AddressField(Func<SkinSet> skin, ComboBox box)
     {
@@ -197,7 +200,23 @@ sealed class AddressField : Panel
         _box.LostFocus += (_, _) => Invalidate();
     }
 
-    public event Action? IconClicked, StarClicked;
+    public event Action? IconClicked, StarClicked, ShieldClicked;
+
+    /// <summary>The shield shows how many trackers were blocked. It is not there for pages that are not on the web.</summary>
+    public void ShowShield(bool? on, int blocked, string tip)
+    {
+        if (_protected == on && _blocked == blocked) return;
+        bool room = _protected.HasValue != on.HasValue;
+        (_protected, _blocked) = (on, blocked);
+        _shieldTip = tip;
+        if (_hotShield) _tip.SetToolTip(this, tip);
+        if (room) PerformLayout();
+        Invalidate();
+    }
+
+    string _shieldTip = "";
+    internal string ShieldTip => _shieldTip;
+    protected override void Dispose(bool disposing) { if (disposing) _tip.Dispose(); base.Dispose(disposing); }
 
     public void Show(char icon, bool marked)
     {
@@ -223,6 +242,8 @@ sealed class AddressField : Panel
     int Side => LogicalToDeviceUnits(32);
     Rectangle Left_ => new(0, 0, Side, Height);
     Rectangle Right_ => new(Width - Side, 0, Side, Height);
+    int ShieldWidth => _protected == null ? 0 : LogicalToDeviceUnits(44);
+    Rectangle Shield_ => new(Width - Side - ShieldWidth, 0, ShieldWidth, Height);
 
     protected override void OnLayout(LayoutEventArgs e)
     {
@@ -230,7 +251,7 @@ sealed class AddressField : Panel
         if (!_skin().Modern) { _clip.Bounds = ClientRectangle; _box.SetBounds(0, 0, Width, _box.Height); return; }
         // The border and the arrow of the box stay outside the part that shows. The arrow key still opens its list.
         int edge = 3, inner = Math.Min(_box.Height - 2 * edge, Height - 4);
-        _clip.SetBounds(Side, (Height - inner) / 2, Math.Max(10, Width - 2 * Side), inner);
+        _clip.SetBounds(Side, (Height - inner) / 2, Math.Max(10, Width - 2 * Side - ShieldWidth), inner);
         _box.SetBounds(-edge, -edge, _clip.Width + 2 * edge + SystemInformation.VerticalScrollBarWidth, _box.Height);
     }
 
@@ -243,18 +264,28 @@ sealed class AddressField : Panel
         int size = LogicalToDeviceUnits(14);
         var dim = SkinSet.ReadableOn(s.Dim, s.Field);
         Glyph.Draw(e.Graphics, _icon, Left_, _hotLeft ? s.Accent : dim, size);
+        if (_protected is { } on)
+        {
+            var r = Shield_;
+            var color = _hotShield ? s.Accent : on ? dim : Color.FromArgb(214, 84, 48);
+            bool number = on && _blocked > 0;
+            Glyph.Draw(e.Graphics, Glyph.Shield, number ? new Rectangle(r.X, 0, r.Width / 2, Height) : r, color, size);
+            using var small = new Font("Segoe UI", 8f);
+            if (number) TextRenderer.DrawText(e.Graphics, _blocked > 99 ? "99+" : _blocked.ToString(), small, new Rectangle(r.X + r.Width / 2 - LogicalToDeviceUnits(1), 0, r.Width / 2 + LogicalToDeviceUnits(4), Height), color, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding);
+        }
         Glyph.Draw(e.Graphics, _marked ? Glyph.StarFull : Glyph.Star, Right_, _marked ? Color.FromArgb(224, 144, 32) : _hotRight ? s.Accent : dim, size);
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        bool l = Left_.Contains(e.Location), r = Right_.Contains(e.Location);
-        Cursor = l || r ? Cursors.Hand : Cursors.IBeam;
+        bool l = Left_.Contains(e.Location), r = Right_.Contains(e.Location), m = _skin().Modern && Shield_.Contains(e.Location);
+        if (m != _hotShield) { _hotShield = m; _tip.SetToolTip(this, m ? _shieldTip : null); Invalidate(); }
+        Cursor = l || r || m ? Cursors.Hand : Cursors.IBeam;
         if (l != _hotLeft || r != _hotRight) { (_hotLeft, _hotRight) = (l, r); Invalidate(); }
     }
 
-    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hotLeft = _hotRight = false; Invalidate(); }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hotLeft = _hotRight = _hotShield = false; Invalidate(); }
 
     protected override void OnMouseClick(MouseEventArgs e)
     {
@@ -262,6 +293,7 @@ sealed class AddressField : Panel
         if (e.Button != MouseButtons.Left || !_skin().Modern) return;
         if (Left_.Contains(e.Location)) IconClicked?.Invoke();
         else if (Right_.Contains(e.Location)) StarClicked?.Invoke();
+        else if (Shield_.Contains(e.Location)) { _tip.Hide(this); ShieldClicked?.Invoke(); }
         else _box.Focus();
     }
 }

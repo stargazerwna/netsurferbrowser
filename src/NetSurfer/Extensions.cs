@@ -40,7 +40,8 @@ sealed class Extension
 /// <summary>Installs Chrome extensions into the engine, and does for them what the engine leaves to the browser: buttons, popups, the side panel, badges and shortcuts.</summary>
 sealed class Extensions : IDisposable
 {
-    /// <summary>The extensions that come with NetSurfer. Bookmarks updates itself from its own site, and Litewarden from the Chrome Web Store.</summary>
+    /// <summary>The extensions that come with NetSurfer. Bookmarks updates itself from its own site, the others by others from the Chrome Web Store.</summary>
+    const string AdBlocker = "ublock-origin-lite";
     static readonly (string Name, string File, string? Key, string? UpdateUrl)[] Included =
     [
         ("netsurfer-bookmarks", "netsurfer-bookmarks.crx", null, "https://bookmarks.netsurferbrowser.com/netsurfer-bookmarks-updates.xml"),
@@ -48,6 +49,7 @@ sealed class Extensions : IDisposable
         ("cipherseal", "cipherseal.zip", "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA32po98xMJXc4VCVOKe4w8bF+lmNfI4LwUO/qZt7RpFPm+zILzr0pfrWWRwrKhvZ18bQhaVnW4tFBKKquLYIf/libpT0ZFLF/E1NGXZ+X4dfBWhFGItgIER5bjhEPtkwYU26YggsjIN/FtxsJ3OThwpeldRjUSmvozueld9n8y8Xl2bM1ZIqQ0pCPagWI9BeqWwt729YHIUJcxvH/vSYIbxafUzxDeHuniDcVT1/wOTgSPM8ac4WfUhkrh3KG3Vmrhs4WvWAIIqZnd0yDaBU8tiDtGMcdkZ8LDtZ/+DLcBTOgS4vPIaQbtmlWwRzVA1K3FUG87srZfoqmp1J12lTd1QIDAQAB", null),
         // By others, under the GPL, and packed as it came from the store: see THIRD-PARTY-NOTICES.txt.
         ("litewarden", "litewarden.crx", null, "chrome"),
+        (AdBlocker, "ublock-origin-lite.crx", null, "chrome"),
     ];
 
     sealed class State
@@ -180,6 +182,8 @@ sealed class Extensions : IDisposable
                 catch (Exception e) when (e is FormatException || IsEngineError(e)) { Failed(name, e); }
             }
             var there = (await Profile.GetBrowserExtensionsAsync()).ToDictionary(e => e.Id);
+            // Left from the last time. What the user chose is in the profile of the engine by now.
+            if (_cookies == null) foreach (var e in there.Values.Where(e => e.Name == CookieToolName)) try { await e.RemoveAsync(); } catch (Exception x) when (IsEngineError(x)) { }
             foreach (var x in Items.ToList())
             {
                 try
@@ -426,6 +430,55 @@ sealed class Extensions : IDisposable
         public void Dispose() { view.Dispose(); host.Dispose(); }
     }
 
+    const string CookieToolName = "NetSurfer site cookies";
+    Task<Helper>? _cookies;
+
+    /// <summary>
+    /// Changes at once whether the pages of a site may use the cookies of other sites. The engine lets only an extension do that while it runs,
+    /// so NetSurfer adds one of its own, which has no scripts and is removed at the next start. See <see cref="CookieBlocking"/>.
+    /// </summary>
+    public async Task SetCookiesAsync(string pattern, bool allow)
+    {
+        if (_cookies is { IsFaulted: true }) _cookies = null;
+        var h = await (_cookies ??= StartCookieToolAsync());
+        var details = JsonSerializer.Serialize(new { primaryPattern = "<all_urls>", secondaryPattern = pattern, setting = allow ? "allow" : "block" });
+        if (await EvaluateAsync(h.View.CoreWebView2, $"chrome.contentSettings.cookies.set({details}).then(() => 'ok')") != "ok") throw new InvalidOperationException("The engine refused the change.");
+    }
+
+    /// <summary>The shield also turns uBlock Origin Lite off or on for a site. It has its own list of sites, with 0 for no filtering.</summary>
+    public async Task BlockAdsAsync(string host, bool on)
+    {
+        if (Items.FirstOrDefault(x => x.From == AdBlocker && x.Enabled) is not { } x || !_helpers.TryGetValue(x.Id, out var h) || h.View.CoreWebView2 is not { } core) return;
+        var level = on ? "await chrome.runtime.sendMessage({ what: 'getDefaultFilteringMode' })" : "0";
+        await EvaluateAsync(core, $"(async () => {{ await chrome.runtime.sendMessage({{ what: 'setFilteringMode', hostname: {JsonSerializer.Serialize(host)}, level: {level} }}); return 1 }})()");
+    }
+
+    async Task<Helper> StartCookieToolAsync()
+    {
+        var folder = Path.Combine(_folder, "..", "Engine tools", "Cookies");
+        folder = Path.GetFullPath(folder);
+        SafeFile.Write(Path.Combine(folder, "manifest.json"), JsonSerializer.Serialize(new { manifest_version = 3, name = CookieToolName, version = "1", permissions = new[] { "contentSettings" } }));
+        SafeFile.Write(Path.Combine(folder, "page.html"), "<!DOCTYPE html><title></title>");
+        var e = await Profile.AddBrowserExtensionAsync(folder);
+        var view = new WebView2 { Size = new Size(200, 200) };
+        var host = new Form { ShowInTaskbar = false };
+        host.Controls.Add(view);
+        var h = new Helper(host, view);
+        _ = host.Handle;
+        _ = view.Handle;
+        try
+        {
+            await _app.InitViewAsync(view, false, true);
+            var loaded = new TaskCompletionSource();
+            view.CoreWebView2.NavigationCompleted += (_, _) => loaded.TrySetResult();
+            view.CoreWebView2.Navigate($"chrome-extension://{e.Id}/page.html");
+            await loaded.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            if (_disposed) throw new ObjectDisposedException(nameof(Extensions));
+            return h;
+        }
+        catch { h.Dispose(); throw; }
+    }
+
     async Task HelpAsync(Extension x)
     {
         if (_disposed || _helpers.ContainsKey(x.Id)) return;
@@ -608,6 +661,7 @@ sealed class Extensions : IDisposable
         _disposed = true;
         foreach (var h in _helpers.Values) h.Dispose();
         _helpers.Clear();
+        if (_cookies is { IsCompletedSuccessfully: true }) _cookies.Result.Dispose();
     }
 }
 
