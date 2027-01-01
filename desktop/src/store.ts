@@ -175,6 +175,7 @@ export class Store {
     if (!this.settings.HttpsFirst || u?.protocol !== 'http:' || isNear(u.hostname) || this.allowed(u.origin, isPrivate).Plain || !this.isTab(wc)) return {};
     // A router may have a name of its own, such as fritz.box. A site that is refused below needs no second look, and a slow answer is not waited for.
     const found = this.upgrades.get(wc.id)?.hosts.has(u.hostname) ? [] : (await Promise.race([ses.resolveHost(u.hostname).catch(() => null), new Promise<null>((r) => setTimeout(r, 3000, null))]))?.endpoints ?? [];
+    if (!this.mains.has(request)) return { cancel: true }; // Another address has taken its place meanwhile.
     if (wc.isDestroyed() || (found.length && found.every((e) => isPrivateIp(e.address)))) return {};
     const was = this.upgrades.get(wc.id), hosts = was?.hosts ?? new Set<string>();
     clearTimeout(was?.late);
@@ -207,7 +208,7 @@ export class Store {
       const coming = d.webContents && this.coming.get(d.webContents.id), page = coming?.url || d.webContents?.getURL() || d.referrer, main = d.resourceType === 'mainFrame', from = coming && !d.frame?.parent ? coming.url : d.frame?.url;
       // NetSurfer's pages and pictures are only for NetSurfer's pages.
       if (isInternal(d.url)) { done({ cancel: !main && !(from && isInternal(from)) }); return; }
-      if (main) { console.error('EV req', d.id, d.url, Boolean(d.webContents), this.going.size);
+      if (main) {
         const wc = this.whose(d); if (d.method !== 'GET') { done({}); return; }
         // Nobody to ask, so it does not go there without encryption by itself.
         if (!wc) { const u = parse(d.url); if (this.settings.HttpsFirst && u?.protocol === 'http:' && !isNear(u.hostname) && !this.allowed(u.origin, isPrivate).Plain) { u.protocol = 'https:'; done({ redirectURL: u.href }); } else done({}); return; }
@@ -215,7 +216,7 @@ export class Store {
         // Once for each page, because a site may put its codes back.
         const to = this.direct(d.url, isPrivate), first = to !== d.url && !this.cleaned.get(wc.id)?.has(to);
         if (first) this.cleaned.set(wc.id, (this.cleaned.get(wc.id) ?? new Set()).add(to));
-        void this.upgrade(wc, first ? to : d.url, ses, isPrivate, d.id).catch((): Electron.CallbackResponse => ({})).then((r) => { console.error('EV done', d.id, JSON.stringify(r)); return r; }).then((r) => done(r.cancel || r.redirectURL || !first ? r : { redirectURL: to })); return;
+        void this.upgrade(wc, first ? to : d.url, ses, isPrivate, d.id).catch((): Electron.CallbackResponse => ({})).then((r) => done(r.cancel || r.redirectURL || !first ? r : { redirectURL: to })); return;
       }
       const cancel = this.guards(page, isPrivate) && this.blocker.stops(d.url, d.resourceType, page, from && isWeb(from) ? from : page);
       if (cancel && coming) coming.count++; else if (cancel && d.webContents) this.stopped(d.webContents);
@@ -224,9 +225,8 @@ export class Store {
     ses.webRequest.onBeforeSendHeaders((d, done) => done({ requestHeaders: this.settings.PrivacyControl && isWeb(d.url) ? { ...d.requestHeaders, 'Sec-GPC': '1' } : d.requestHeaders }));
     this.signal(ses);
     ses.webRequest.onCompleted((d) => { this.mains.delete(d.id); });
-    ses.webRequest.onErrorOccurred((d) => { if (d.resourceType === 'mainFrame') console.error('EV err', d.id, d.url, d.error); this.mains.delete(d.id); });
+    ses.webRequest.onErrorOccurred((d) => { this.mains.delete(d.id); });
     ses.webRequest.onResponseStarted((d) => { const wc = d.resourceType === 'mainFrame' ? this.whose(d) : undefined; if (!wc) return;
-      console.error('EV answer', d.id, d.url);
       const on = this.upgrades.get(wc.id); if (on?.request === d.id) { clearTimeout(on.late); on.answered = true; }
       const id = wc.id; this.coming.set(id, { url: d.url, count: 0 });
       if (!this.isTab(wc)) wc.once('did-stop-loading', () => this.arrived(id)); // A tab does it itself.
