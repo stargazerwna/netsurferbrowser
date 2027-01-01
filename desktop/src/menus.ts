@@ -2,6 +2,7 @@
 import { app, clipboard, Menu, nativeImage, type MenuItemConstructorOptions as Item, type WebContents } from 'electron';
 import { ENGINES, isInternal, isSafeToStore, isWeb, originOf, searchUrl, toDisplay } from './core/address.ts';
 import { isFolder, isSeparator } from './core/files.ts';
+import { hasSeal } from './seal.ts';
 import { AUTOMATIC, BUILT_IN } from './core/theme.ts';
 import { acceleratorOf } from './keys.ts';
 import type { Tab } from './tab.ts';
@@ -113,7 +114,7 @@ export class Menus {
     return root;
   }
   private windows(): Item[] {
-    return [...[...this.w.program.windows].map((x): Item => ({ label: short(x.bw.getTitle(), 70), type: 'checkbox', checked: x === this.w, click: () => { if (x.bw.isMinimized()) x.bw.restore(); x.bw.focus(); } })), sep, this.c('x.mail', 'mail'), sep, this.c('f0mnuCyber1', 'update'), sep, this.c('f0mnuCyber4', 'minimizeAll'), this.c('f0mnuCyber5', 'exitAll')];
+    return [...[...this.w.program.windows].map((x): Item => ({ label: short(x.bw.getTitle(), 70), type: 'checkbox', checked: x === this.w, click: () => { if (x.bw.isMinimized()) x.bw.restore(); x.bw.focus(); } })), sep, this.c('x.mail', 'mail'), ...(hasSeal ? [{ label: 'CipherSeal', click: () => void this.w.run('seal') }] : []), sep, this.c('f0mnuCyber1', 'update'), sep, this.c('f0mnuCyber4', 'minimizeAll'), this.c('f0mnuCyber5', 'exitAll')];
   }
   private help = (): Item[] => [this.c('f0mnuHelp1', 'open', { accelerator: 'F1' }, 'netsurfer:help'), this.c('f0mnuHelp2', 'open', {}, 'netsurfer:releases'), this.c('f0mnuHelp3', 'website'), this.c('x.support', 'support'), sep, this.c('f0mnuHelp8', 'open', {}, 'netsurfer:about')];
   private address = (url: string): Item[] => [this.c('x.open', 'open', {}, url), this.c('x.openNewTab', 'openNew', {}, url), { label: this.t('x.copyAddress'), click: () => clipboard.writeText(url) }];

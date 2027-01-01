@@ -3,7 +3,7 @@ import { $, el, icon, look, ns, siteIcon } from './common.ts';
 
 type TabState = { id: number; title: string; icon: string; own: boolean; busy: boolean; group: number; sleeping: boolean; host: string; audible: boolean };
 type GroupState = { id: number; name: string; colour: number; collapsed: boolean };
-type State = { tabs: TabState[]; groups: GroupState[]; active: number; title: string; nav: { back: boolean; forward: boolean; busy: boolean }; address: string; url: string; security: string; guard: { on: boolean; count: number; text: string } | null; starred: boolean; zoom: number; popup: boolean; status: string; screen: string; maximized: boolean; focused: boolean; systemFull: boolean;
+type State = { tabs: TabState[]; groups: GroupState[]; active: number; title: string; nav: { back: boolean; forward: boolean; busy: boolean }; address: string; url: string; security: string; seal: boolean; guard: { on: boolean; count: number; text: string } | null; starred: boolean; zoom: number; popup: boolean; status: string; screen: string; maximized: boolean; focused: boolean; systemFull: boolean;
   links: { name: string; url: string; tip: string; icon: string; host: string }[]; panels: { url: string; host: string; icon: string }[]; panel: { page: string; title: string }; mini: boolean; isPrivate: boolean; downloading: number; unprotected: boolean; engine: string; settings: any; look: any };
 const PALETTE = ['#1a73e8', '#c83028', '#f2b400', '#188038', '#d01884', '#843cdc', '#007b83', '#6e747c'], NAMES = ['blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'grey'];
 
@@ -111,8 +111,9 @@ function draw() {
   $('links').dataset.context = 'links';
   $('links').replaceChildren(...cl, ...s.links.map((x, i) => el('button', { class: 'text link', title: `${x.tip || x.name}\n${x.url}`, 'data-run': 'open', 'data-arg': x.url, 'data-url': x.url, 'data-context': `link:${i}` }, classic ? el('img', { src: 'asset/retro_link.png', alt: '', width: 20, height: 18 }) : siteIcon(x.icon, x.host), x.name)));
   const rail = (name: string, label: string, what: string) => { const b = button(name, t(label), what); b.classList.toggle('on', s.panel.page === what || (what === 'online' && s.panel.page === 'web:https://bookmarks.netsurferbrowser.com/bookmarks') || (what === 'mini' && s.mini)); return b; };
+  const sealButton = button('seal', 'CipherSeal', 'seal'); sealButton.classList.toggle('on', s.panel.page === 'seal');
   const down = rail('downloads', 'x.downloads', 'downloads'); if (s.downloading) down.append(el('b', { class: 'badge' }, String(s.downloading)));
-  $('rail').replaceChildren(rail('bookmarks', 'f0mnuBmk0', 'bookmarks'), rail('cloud', 'x.online', 'online'), rail('history', 'mstb17', 'history'), rail('info', 'x.thisPage', 'info'), down, rail('mini', 'mstb21', 'mini'), el('hr'),
+  $('rail').replaceChildren(rail('bookmarks', 'f0mnuBmk0', 'bookmarks'), rail('cloud', 'x.online', 'online'), rail('history', 'mstb17', 'history'), rail('info', 'x.thisPage', 'info'), down, ...(s.seal ? [sealButton] : []), rail('mini', 'mstb21', 'mini'), el('hr'),
     ...s.panels.map((p) => el('button', { class: `tool${s.panel.page === 'web:' + p.url ? ' on' : ''}`, title: p.host, 'aria-label': p.host, 'data-run': 'webPanel', 'data-arg': p.url, 'data-context': `panel:${p.url}` }, siteIcon(p.icon, p.host))), rail('add', 'x.addPanel', 'addPanel'), el('span', { class: 'space' }), rail('themes', 'x.themes', 'themes'), rail('options', 'f0mnuEdit8', 'options'));
   if (!resizing) { $('panel').style.width = `${set.PanelWidth}px`; $('sidetabs').style.width = `${set.VerticalTabsWidth}px`; } $('sidetabs').classList.toggle('narrow', set.VerticalTabsWidth < 90);
   $('paneltitle').textContent = classic ? 'WebInfo' : s.panel.title;

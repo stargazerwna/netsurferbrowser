@@ -17,6 +17,8 @@ node pack.mjs linux                     # or mac, on a Mac; the file is in dist
 
 `npx tsc` checks the types, `npm test` tests the parts without a window, and `tests/app.test.mjs` and `tests/guard.test.mjs` (protection on the web) drive the whole program (their first lines say how).
 
+The official files also have CipherSeal in the side panel. Its source is private and not here: `build.mjs` takes its finished files from the folder in `NETSURFER_SEAL`, and a build without them only lacks that panel (`src/seal.ts`).
+
 The lists of ads and trackers, EasyList and EasyPrivacy, come with the npm package `@eyeo/filterlists` and are built into `out/blocker.bin`. They are only as new as that package, so raise its version before each release.
 GitHub Actions does all of it on Ubuntu 24.04 and on a Mac, with the finished files.
 

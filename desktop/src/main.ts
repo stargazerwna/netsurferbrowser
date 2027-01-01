@@ -9,6 +9,7 @@ import { readOr, writeSafe } from './core/files.ts';
 import { fixSettings } from './core/settings.ts';
 import { dialogCall } from './dialogs.ts';
 import { offer, ruleScript, unprotected } from './sandbox.ts';
+import { sealCalls } from './seal.ts';
 import { HERE, Store, fileResponse } from './store.ts';
 import { NsWindow, type Program } from './window.ts';
 
@@ -38,7 +39,7 @@ mkdirSync(base, { recursive: true }); app.setPath('userData', base);
 if (linux) app.commandLine.appendSwitch('class', 'netsurfer');
 // Chromium itself keeps the cookies of other sites away, from scripts too, but it must be told before it starts.
 if (fixSettings(readOr(join(base, 'settings.json'), (b) => JSON.parse(b.toString()), {}), 'en').BlockOtherCookies) app.commandLine.appendSwitch('test-third-party-cookie-phaseout');
-protocol.registerSchemesAsPrivileged([{ scheme: 'nsui', privileges: { standard: true, secure: true, supportFetchAPI: true } }, { scheme: 'netsurfer', privileges: { standard: true, secure: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'nsui', privileges: { standard: true, secure: true, supportFetchAPI: true } }, { scheme: 'netsurfer', privileges: { standard: true, secure: true } }, { scheme: 'nsseal', privileges: { standard: true, secure: true } }]);
 
 let program: Program | null = null;
 const waiting: string[] = [];
@@ -102,6 +103,7 @@ async function start() {
   store.hostById = (id) => [...windows].find((w) => w.bw.id === id) ?? null;
   store.changed = (what) => { for (const w of windows) w.redraw(what); };
 
+  sealCalls(store);
   ipcMain.on('run', (e, name, arg) => { const w = [...windows].find((x) => x.bw.webContents === e.sender); if (w) receive(w, String(name), arg); });
   ipcMain.on('pick', (e, i) => { for (const w of windows) if (w.isPopup(e.sender)) w.tell('picked', Number(i)); });
   ipcMain.handle('ask', (e, name, arg) => {

@@ -7,11 +7,12 @@ import { ENGINES, INTERNAL, type Nic, type NicSource, START, isInternal, isSafeT
 import { type Bookmark, FOLDER, SEPARATOR, type Link, bookmark, decodeText, normalize, parseBookmarkHtml, parseBookmarks, parseLegacyHistory, parseLinks, writeBookmarkHtml, writeBookmarks, writeLinks, writeSafe } from './core/files.ts';
 import { type PageInfo, SITE_NAMES, type SiteName, SUPPORT } from './core/pages.ts';
 import { GROUP_COLOURS, type Session, type Settings, fixSession } from './core/settings.ts';
-import { AUTOMATIC, BUILT_IN, type Theme, fixTheme, readTheme, windowVars, writeTheme } from './core/theme.ts';
+import { AUTOMATIC, BUILT_IN, type Theme, fixTheme, isDark, readTheme, windowVars, writeTheme } from './core/theme.ts';
 import { ask, guard, showDialog, themeFor } from './dialogs.ts';
 import { commandFor } from './keys.ts';
 import { Menus } from './menus.ts';
 import { DOWNLOAD_PAGE, HERE, type Host, type Store } from './store.ts';
+import { hasSeal, sealView } from './seal.ts';
 import { Tab } from './tab.ts';
 
 export type TabGroup = { id: number; name: string; colour: number; collapsed: boolean };
@@ -87,7 +88,7 @@ export class NsWindow implements Host {
       zoom: wc ? Math.round(wc.getZoomFactor() * 100) : 100, popup: Boolean(this.blockedPopup), status: this.noteText || active?.status || (active?.busy ? `${l.plain('f0busy')} ${hostOf(active.url)}...` : active?.secure ? l.plain('x.secure') : 'NetSurfer Browser'),
       screen: this.pageFull ? 'page' : this.screen, maximized: this.bw.isMaximized(), focused: this.bw.isFocused(), systemFull: this.bw.isFullScreen(),
       links: store.links.map((x) => ({ ...x, icon: store.iconFor(x.url), host: hostOf(x.url) })), panels: s.WebPanels.map((u) => ({ url: u, host: hostOf(u), icon: store.iconFor(u) })),
-      panel: { page: this.panel.page, title: this.panel.title }, mini: Boolean(this.mini), isPrivate: this.isPrivate, downloading: store.downloading, unprotected: this.program.unprotected, engine: s.SearchEngine,
+      panel: { page: this.panel.page, title: this.panel.title }, mini: Boolean(this.mini), seal: hasSeal, isPrivate: this.isPrivate, downloading: store.downloading, unprotected: this.program.unprotected, engine: s.SearchEngine,
       settings: pick(s, ['VerticalTabs', 'VerticalTabsWidth', 'PanelWidth', 'ShowModernMenuBar', 'ShowMenuBar', 'ShowNavigation', 'ShowLogo', 'ShowLocation', 'ShowLinks', 'ShowStatusBar', 'ShowPanelBar']),
       look: { classic: dark.Classic ?? null, vars: windowVars(dark, active?.colour) },
     });
@@ -278,8 +279,18 @@ export class NsWindow implements Host {
     if (page === 'online') page = 'web:' + ONLINE;
     if (toggle && this.panel.page === page) { this.closePanel(); return; }
     const l = this.store.lang, names: Record<string, string> = { bookmarks: 'f0mnuBmk0', history: 'mstb17', help: 'f0mnuView17', info: this.store.theme.Classic ? 'mstb23' : 'x.thisPage', downloads: 'x.downloads' };
-    const url = page.startsWith('web:') ? page.slice(4) : null;
-    this.panel.page = page; this.panel.title = url === ONLINE ? l.plain('x.online') : url ? hostOf(url) : l.plain(names[page] ?? page);
+    const url = page.startsWith('web:') ? page.slice(4) : null, seal = page === 'seal';
+    if (seal && !hasSeal) return;
+    // CipherSeal never shares a view with other pages, and is open in one window at a time, because each keeps the whole list of keys.
+    if (this.panel.view && seal !== (this.panel.page === 'seal')) this.closePanel();
+    if (seal) for (const w of this.program.windows) if (w !== this && w.panel.page === 'seal') w.closePanel();
+    this.panel.page = page; this.panel.title = seal ? 'CipherSeal' : url === ONLINE ? l.plain('x.online') : url ? hostOf(url) : l.plain(names[page] ?? page);
+    if (seal) {
+      if (this.panel.view) return;
+      const v = (this.panel.view = sealView({ bw: this.bw, dark: isDark(this.store.theme), pageText: () => this.selectedText() }));
+      v.setVisible(false); this.bw.contentView.addChildView(v); this.bw.contentView.addChildView(this.popup); v.webContents.on('before-input-event', (e, i) => this.key(e, i));
+      this.arrange(); this.touch(); return;
+    }
     if (!this.panel.view) {
       const v = (this.panel.view = new WebContentsView({ webPreferences: Tab.preferences(this) })), wc = v.webContents;
       v.setVisible(false); this.bw.contentView.addChildView(v); this.bw.contentView.addChildView(this.popup);
@@ -296,6 +307,13 @@ export class NsWindow implements Host {
     }
     void this.panel.view.webContents.loadURL(url ?? `${INTERNAL}${page}?w=${this.bw.id}`).catch(() => {});
     this.arrange(); this.touch();
+  }
+  /** What is selected in the page, also in a frame, or else the first OpenPGP text in it. */
+  private async selectedText(): Promise<string> {
+    const wc = this.active?.wc; if (!wc || !isWeb(wc.getURL())) return '';
+    const ask = async (code: string) => { for (const f of wc.mainFrame.framesInSubtree) { const s = await f.executeJavaScript(code).catch(() => ''); if (typeof s === 'string' && s.trim()) return s.slice(0, 1_000_000); } return ''; };
+    return (await ask('(() => { const a = document.activeElement; return a && /^(TEXTAREA|INPUT)$/.test(a.tagName) && a.type !== "password" && a.selectionStart !== a.selectionEnd ? a.value.slice(a.selectionStart, a.selectionEnd) : String(getSelection()); })()'))
+      || ask('(/-----BEGIN PGP (SIGNED MESSAGE|MESSAGE|PUBLIC KEY BLOCK)-----[^]*?-----END PGP (MESSAGE|SIGNATURE|PUBLIC KEY BLOCK)-----/.exec(document.body?.innerText ?? "") ?? [""])[0]');
   }
   closePanel() { this.panel.page = ''; const v = this.panel.view; this.panel.view = null; if (v) { this.bw.contentView.removeChildView(v); v.webContents.close(); } this.arrange(); this.touch(); }
   private refreshing: NodeJS.Timeout | undefined;
@@ -399,7 +417,7 @@ export class NsWindow implements Host {
       case 'zoomOut': this.zoom(-1); break;
       case 'zoomReset': this.zoom(0); break;
       case 'zoomTo': if (wc) { wc.setZoomFactor(arg); this.touch(); } break;
-      case 'history': case 'bookmarks': case 'info': case 'help': case 'downloads': case 'online': this.showPanel(name, true); break;
+      case 'history': case 'bookmarks': case 'info': case 'help': case 'downloads': case 'online': case 'seal': this.showPanel(name, true); break;
       case 'webPanel': this.showPanel('web:' + arg, true); break;
       case 'addPanel': if (!active || !isWeb(active.url)) this.note(l.plain('x.addPanelHow')); else { if (!s.WebPanels.includes(active.url)) store.change({ WebPanels: [...s.WebPanels, active.url] }); this.showPanel('web:' + active.url); } break;
       case 'removePanel': store.change({ WebPanels: s.WebPanels.filter((u) => u !== arg) }); if (this.panel.page === 'web:' + arg) this.closePanel(); break;
