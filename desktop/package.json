@@ -1,0 +1,30 @@
+{
+  "name": "netsurfer",
+  "productName": "NetSurfer",
+  "description": "NetSurfer Internet Browser for Mac and Linux",
+  "author": {
+    "name": "Leonidas Papadopoulos"
+  },
+  "homepage": "https://netsurferbrowser.com/4/",
+  "license": "SEE LICENSE IN ../LICENSE.md",
+  "private": true,
+  "version": "4.4.0",
+  "main": "out/main.js",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "node --test tests/core.test.ts",
+    "build": "node build.mjs",
+    "pack": "node pack.mjs"
+  },
+  "devDependencies": {
+    "@eyeo/filterlists": "1.0.114",
+    "@ghostery/adblocker": "^2.20.7",
+    "@types/node": "^24.19.5",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  },
+  "desktopName": "netsurfer.desktop"
+}

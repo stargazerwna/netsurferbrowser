@@ -1,0 +1,23 @@
+{
+  "appId": "com.netsurferbrowser.desktop",
+  "productName": "NetSurfer",
+  "copyright": "Copyright © 1999–2027 Leonidas Papadopoulos",
+  "directories": { "output": "dist", "buildResources": "icons" },
+  "files": ["out/**", "!out/licences.txt", "package.json", "!node_modules/**"],
+  "extraResources": [{ "from": "out/licences.txt", "to": "licences.txt" }, { "from": "out/LICENSE.md", "to": "LICENSE-NetSurfer.md" }],
+  "npmRebuild": false,
+  "publish": null,
+  "toolsets": { "appimage": "1.0.3" },
+  "electronFuses": { "runAsNode": false, "enableNodeOptionsEnvironmentVariable": false, "enableNodeCliInspectArguments": false, "enableEmbeddedAsarIntegrityValidation": true, "onlyLoadAppFromAsar": true, "grantFileProtocolExtraPrivileges": false },
+  "linux": { "syncDesktopName": true, "icon": "icons/icon.png", "category": "Network;WebBrowser", "executableName": "netsurfer", "synopsis": "NetSurfer Internet Browser", "mimeTypes": ["text/html", "x-scheme-handler/http", "x-scheme-handler/https"], "target": [{ "target": "AppImage", "arch": "x64" }] },
+  "appImage": { "artifactName": "NetSurfer-${version}-linux-x86_64.AppImage" },
+  "mac": {
+    "icon": "icons/icon.icns", "category": "public.app-category.productivity", "darkModeSupport": true, "identity": "-", "hardenedRuntime": false, "gatekeeperAssess": false,
+    "extraResources": [{ "from": "node_modules/electron/dist/LICENSES.chromium.html", "to": "LICENSES.chromium.html" }],
+    "protocols": [{ "name": "Web page", "schemes": ["http", "https"], "role": "Viewer" }],
+    "fileAssociations": [{ "ext": ["html", "htm"], "name": "HTML document", "role": "Viewer", "rank": "Alternate" }],
+    "extendInfo": { "LSFileQuarantineEnabled": true, "NSCameraUsageDescription": "A web page that you allowed wants to use the camera.", "NSMicrophoneUsageDescription": "A web page that you allowed wants to use the microphone.", "NSLocationUsageDescription": "A web page that you allowed wants to know where you are." },
+    "target": [{ "target": "dmg", "arch": "universal" }]
+  },
+  "dmg": { "artifactName": "NetSurfer-${version}-mac.dmg", "title": "NetSurfer" }
+}

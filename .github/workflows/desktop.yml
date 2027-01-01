@@ -1,0 +1,55 @@
+# Builds NetSurfer for Mac and Linux and tries the finished files on real ones. The files stay with the run for 14 days. Nothing is published.
+name: NetSurfer for Mac and Linux
+on:
+  push:
+    paths: ['desktop/**', 'src/NetSurfer.Core/Lang/**', 'src/NetSurfer/Assets/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: 'desktop-${{ github.ref }}', cancel-in-progress: true }
+defaults: { run: { working-directory: desktop, shell: bash } }
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci && node node_modules/electron/install.js && npm i -g playwright-core@1.56 && sudo apt-get update -q && sudo apt-get install -yq openbox imagemagick >/dev/null
+      - run: npx tsc && npm test && node build.mjs && node pack.mjs linux
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: 'desktop/dist/*.AppImage', compression-level: 0, retention-days: 14 }
+      - name: Try it as it comes, without the old libfuse2 and without the sandbox rule
+        run: |
+          sudo apt-get remove -yq libfuse2t64 >/dev/null 2>&1 || true
+          sysctl kernel.apparmor_restrict_unprivileged_userns
+          export NODE_PATH=$(npm root -g) NETSURFER_PROGRAM=$(ls $PWD/dist/*.AppImage) NETSURFER_SHOTS=$PWD/shots; mkdir -p shots
+          xvfb-run -a -s '-screen 0 1280x860x24' sh -c 'openbox & node --test --test-reporter=spec --test-concurrency=1 tests/app.test.mjs tests/guard.test.mjs'
+      - name: Try it again with the rule, and look that the sandbox is on
+        run: |
+          export NODE_PATH=$(npm root -g) NETSURFER_PROGRAM=$(ls $PWD/dist/*.AppImage) NETSURFER_SANDBOX=1 NETSURFER_SHOTS=$PWD/shots/sandbox; mkdir -p shots/sandbox
+          xvfb-run -a "$NETSURFER_PROGRAM" --print-sandbox-rule | sudo sh
+          xvfb-run -a -s '-screen 0 1280x860x24' sh -c 'openbox & node --test --test-reporter=spec --test-concurrency=1 tests/app.test.mjs tests/guard.test.mjs'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: linux-pictures, path: desktop/shots }
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci && node node_modules/electron/install.js && npm i -g playwright-core@1.56
+      - run: node build.mjs && node pack.mjs mac
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: 'desktop/dist/*.dmg', compression-level: 0, retention-days: 14 }
+      - name: Try it from the disk image
+        run: |
+          export NODE_PATH=$(npm root -g) NETSURFER_SHOTS=$PWD/shots NETSURFER_SANDBOX=1 NETSURFER_PROGRAM=/tmp/NetSurfer.app/Contents/MacOS/NetSurfer; mkdir -p shots
+          hdiutil attach -quiet -mountpoint /tmp/image dist/*.dmg && cp -R /tmp/image/NetSurfer.app /tmp/ && hdiutil detach -quiet /tmp/image
+          codesign --verify --deep --strict --verbose=1 /tmp/NetSurfer.app; lipo -archs $NETSURFER_PROGRAM; plutil -p /tmp/NetSurfer.app/Contents/Info.plist | grep -i 'quarantine\|usage\|minimum'
+          node --test --test-reporter=spec --test-concurrency=1 tests/app.test.mjs tests/guard.test.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: mac-pictures, path: desktop/shots }
