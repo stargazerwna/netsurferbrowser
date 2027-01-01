@@ -12,6 +12,8 @@ export const until = async (what, f, ms = 10000) => { const end = Date.now() + m
 
 /** Clicks on links that NetSurfer takes for itself. Playwright then waits for a page that never comes, so the places are read first. */
 export const presser = async (page, ...ids) => {
+  // Chromium drops presses on a page that has not been painted yet, which takes seconds on a slow computer that starts NetSurfer for the first time.
+  await until('the page is painted', () => page.evaluate(() => performance.getEntriesByName('first-contentful-paint').length > 0 && new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))));
   const at = {}; for (const id of ids) { const b = await page.locator(id).boundingBox(); at[id] = [b.x + b.width / 2, b.y + b.height / 2]; }
   return Object.assign((id) => page.mouse.click(...at[id]), { over: (id) => page.mouse.move(...at[id]) });
 };

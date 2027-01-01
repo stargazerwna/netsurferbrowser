@@ -62,7 +62,7 @@ export class Tab {
     const touch = () => win.touch();
     wc.on('did-start-loading', () => { this.busy = true; touch(); });
     wc.on('did-stop-loading', () => { win.store.arrived(id); this.busy = false; touch(); });
-    wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { win.store.forget(id, true); this.crashed = false; this.status = ''; } });
+    wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { win.store.forget(id, true, d.url); this.crashed = false; this.status = ''; } });
     wc.on('did-navigate', (_e, url) => {
       win.store.forget(id); this.blocked = win.store.arrived(id); hide(false);
       this.touched = 0; this.url = url; this.failed = false; this.fallback = null; this.icon = isInternal(url) ? '' : win.store.iconFor(url); this.colour = null;

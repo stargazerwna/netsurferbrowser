@@ -45,7 +45,7 @@ export class Store {
   hostById: (id: number) => Host | null = () => null;
   changed: (what: 'look' | 'data' | 'downloads') => void = () => {};
   /** Pages on their way to https instead of http, by the id of their web contents. */
-  private readonly upgrades = new Map<number, { url: string; hosts: Set<string>; request?: number; answered?: boolean; late?: NodeJS.Timeout; again?: boolean }>();
+  private readonly upgrades = new Map<number, { url: string; hosts: Set<string>; request?: number; answered?: boolean; late?: NodeJS.Timeout }>();
   /** Is this the page of a tab, which can ask about a site without encryption? */
   isTab: (wc: WebContents) => boolean = () => false;
   /** Pages that have answered, whose tab does not know yet. Their first requests can come before it does. */
@@ -166,8 +166,8 @@ export class Store {
   private async upgrade(wc: WebContents, url: string, ses: WebSession, isPrivate: boolean, request: number): Promise<Electron.CallbackResponse> {
     const u = parse(url);
     if (!this.settings.HttpsFirst || u?.protocol !== 'http:' || isNear(u.hostname) || this.allowed(u.origin, isPrivate).Plain || !this.isTab(wc)) return {};
-    // A router may have a name of its own, such as fritz.box.
-    const found = (await ses.resolveHost(u.hostname).catch(() => null))?.endpoints ?? [];
+    // A router may have a name of its own, such as fritz.box. A site that is refused below needs no second look, and a slow answer is not waited for.
+    const found = this.upgrades.get(wc.id)?.hosts.has(u.hostname) ? [] : (await Promise.race([ses.resolveHost(u.hostname).catch(() => null), new Promise<null>((r) => setTimeout(r, 3000, null))]))?.endpoints ?? [];
     if (wc.isDestroyed() || (found.length && found.every((e) => isPrivateIp(e.address)))) return {};
     const was = this.upgrades.get(wc.id), hosts = was?.hosts ?? new Set<string>();
     clearTimeout(was?.late);
@@ -175,17 +175,17 @@ export class Store {
     if (hosts.has(u.hostname)) { this.upgrades.set(wc.id, { url, hosts, answered: true }); return { cancel: true }; }
     hosts.add(u.hostname);
     // No answer at all: loaded again with the host in the list, it is refused above, and the tab asks.
-    const late = setTimeout(() => { if (wc.isDestroyed()) return; this.upgrades.set(wc.id, { url, hosts, again: true }); wc.loadURL(url).catch(() => {}); }, 8000);
+    const late = setTimeout(() => { if (wc.isDestroyed()) return; this.upgrades.set(wc.id, { url, hosts }); wc.loadURL(url).catch(() => {}); }, 8000);
     this.upgrades.set(wc.id, { url, hosts, request, late });
     u.protocol = 'https:'; return { redirectURL: u.href };
   }
   /** The address without encryption that was asked for, if https has just been tried instead. */
   asked(id: number) { return this.upgrades.get(id)?.url ?? null; }
   /** A new page begins in this tab, or the last one is finished. */
-  forget(id: number, begins = false) {
+  forget(id: number, begins = false, next = '') {
     this.cleaned.delete(id);
     const was = this.upgrades.get(id); if (!was) return;
-    if (begins && was.again) { was.again = false; return; }
+    if (next && !was.answered && next.split('#')[0] === was.url.split('#')[0]) return; // It is the page that is being tried, whichever of the two events came first.
     if (!begins && !was.answered) return; // The page before it has only just come.
     clearTimeout(was.late); this.upgrades.delete(id);
   }
