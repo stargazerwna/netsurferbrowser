@@ -54,10 +54,10 @@ export class Store {
   /** Pages that have answered, whose tab does not know yet. Their first requests can come before it does. */
   private readonly coming = new Map<number, { url: string; count: number }>();
   /** Electron does not always know which page a main request is for, when one page follows another quickly. So the tabs say where they are going. */
-  readonly going = new Map<WebContents, string>();
-  private readonly mains = new Map<number, WebContents>();
+  readonly going = new Map<WebContents, { url: string }>();
+  private readonly mains = new Map<number, { wc: WebContents; going?: { url: string } }>();
   private whose(d: { id: number; url: string; webContents?: WebContents }) {
-    const wc = d.webContents ?? this.mains.get(d.id) ?? [...this.going].find(([, url]) => url.split('#')[0] === d.url.split('#')[0])?.[0];
+    const wc = d.webContents ?? this.mains.get(d.id)?.wc ?? [...this.going].find(([, to]) => to.url.split('#')[0] === d.url.split('#')[0])?.[0];
     return wc && !wc.isDestroyed() ? wc : undefined;
   }
   arrived(id: number) { const n = this.coming.get(id)?.count ?? 0; this.coming.delete(id); return n; }
@@ -179,7 +179,7 @@ export class Store {
     if (!this.settings.HttpsFirst || u?.protocol !== 'http:' || isNear(u.hostname) || this.allowed(u.origin, isPrivate).Plain || !this.isTab(wc)) return {};
     // A router may have a name of its own, such as fritz.box. A site that is refused below needs no second look, and a slow answer is not waited for.
     const found = this.upgrades.get(wc.id)?.hosts.has(u.hostname) ? [] : (await Promise.race([ses.resolveHost(u.hostname).catch(() => null), new Promise<null>((r) => setTimeout(r, 3000, null))]))?.endpoints ?? [];
-    if (!this.mains.has(request)) return { cancel: true }; // Another address has taken its place meanwhile.
+    const main = this.mains.get(request); if (!main || main.going !== this.going.get(wc)) return { cancel: true }; // Another address has taken its place meanwhile.
     if (wc.isDestroyed() || (found.length && found.every((e) => isPrivateIp(e.address)))) return {};
     const was = this.upgrades.get(wc.id), hosts = was?.hosts ?? new Set<string>();
     clearTimeout(was?.late);
@@ -219,7 +219,7 @@ export class Store {
         const wc = this.whose(d); if (d.method !== 'GET') { done({}); return; }
         // Nobody to ask, so it does not go there without encryption by itself.
         if (!wc) { const u = parse(d.url); if (this.settings.HttpsFirst && u?.protocol === 'http:' && !isNear(u.hostname) && !this.allowed(u.origin, isPrivate).Plain) { u.protocol = 'https:'; done({ redirectURL: u.href }); } else done({}); return; }
-        this.mains.set(d.id, wc);
+        if (!this.mains.has(d.id)) this.mains.set(d.id, { wc, going: this.going.get(wc) });
         // Once for each page, because a site may put its codes back.
         const to = this.direct(d.url, isPrivate), first = to !== d.url && !this.cleaned.get(wc.id)?.has(to);
         if (first) this.cleaned.set(wc.id, (this.cleaned.get(wc.id) ?? new Set()).add(to));

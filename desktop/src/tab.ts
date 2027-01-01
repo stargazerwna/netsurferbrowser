@@ -61,8 +61,8 @@ export class Tab {
     wc.setAudioMuted(!win.store.settings.PlaySounds);
     const touch = () => win.touch();
     wc.on('did-start-loading', () => { this.busy = true; touch(); });
-    wc.on('did-stop-loading', () => { win.store.arrived(id); win.store.going.delete(wc); this.busy = false; touch(); });
-    wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { win.store.going.set(wc, d.url); win.store.forget(id, true, d.url); this.crashed = false; this.status = ''; } });
+    wc.on('did-stop-loading', () => { win.store.arrived(id); this.busy = false; touch(); });
+    wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { win.store.going.set(wc, { url: d.url }); win.store.forget(id, true, d.url); this.crashed = false; this.status = ''; } });
     wc.on('did-navigate', (_e, url) => {
       win.store.forget(id); this.blocked = win.store.arrived(id); hide(false);
       if (url !== this.shown) { this.shown = url; this.title = toDisplay(url); } // Until the page says its own, and not the title of the page before it.
