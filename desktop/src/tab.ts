@@ -61,8 +61,8 @@ export class Tab {
     wc.setAudioMuted(!win.store.settings.PlaySounds);
     const touch = () => win.touch();
     wc.on('did-start-loading', () => { this.busy = true; touch(); });
-    wc.on('did-stop-loading', () => { win.store.arrived(id); this.busy = false; touch(); });
-    wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { win.store.forget(id, true, d.url); this.crashed = false; this.status = ''; } });
+    wc.on('did-stop-loading', () => { win.store.arrived(id); win.store.going.delete(wc); this.busy = false; touch(); });
+    wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { win.store.going.set(wc, d.url); win.store.forget(id, true, d.url); this.crashed = false; this.status = ''; } });
     wc.on('did-navigate', (_e, url) => {
       win.store.forget(id); this.blocked = win.store.arrived(id); hide(false);
       this.touched = 0; this.url = url; this.failed = false; this.fallback = null; this.icon = isInternal(url) ? '' : win.store.iconFor(url); this.colour = null;
@@ -105,7 +105,7 @@ export class Tab {
     wc.on('zoom-changed', (_e, way) => win.zoom(way === 'in' ? 1 : -1));
     wc.on('login', (e, d, info, done) => { e.preventDefault(); void win.login(d.url, info, done); });
     wc.on('select-client-certificate', (e, url, list, done) => { e.preventDefault(); void win.chooseCertificate(url, list, done as (c?: Electron.Certificate) => void); });
-    wc.on('destroyed', () => { win.store.forget(id, true); win.gone(this); });
+    wc.on('destroyed', () => { win.store.forget(id, true); win.store.going.delete(wc); win.gone(this); });
     if (options) { this.url = wc.getURL(); touch(); }
   }
 

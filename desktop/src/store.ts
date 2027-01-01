@@ -50,6 +50,13 @@ export class Store {
   isTab: (wc: WebContents) => boolean = () => false;
   /** Pages that have answered, whose tab does not know yet. Their first requests can come before it does. */
   private readonly coming = new Map<number, { url: string; count: number }>();
+  /** Electron does not always know which page a main request is for, when one page follows another quickly. So the tabs say where they are going. */
+  readonly going = new Map<WebContents, string>();
+  private readonly mains = new Map<number, WebContents>();
+  private whose(d: { id: number; url: string; webContents?: WebContents }) {
+    const wc = d.webContents ?? this.mains.get(d.id) ?? [...this.going].find(([, url]) => url.split('#')[0] === d.url.split('#')[0])?.[0];
+    return wc && !wc.isDestroyed() ? wc : undefined;
+  }
   arrived(id: number) { const n = this.coming.get(id)?.count ?? 0; this.coming.delete(id); return n; }
   /** The blocker stopped something in this page. */
   stopped: (wc: WebContents) => void = () => {};
@@ -201,11 +208,14 @@ export class Store {
       // NetSurfer's pages and pictures are only for NetSurfer's pages.
       if (isInternal(d.url)) { done({ cancel: !main && !(from && isInternal(from)) }); return; }
       if (main) {
-        if (!d.webContents || d.method !== 'GET') { done({}); return; }
+        const wc = this.whose(d); if (d.method !== 'GET') { done({}); return; }
+        // Nobody to ask, so it does not go there without encryption by itself.
+        if (!wc) { const u = parse(d.url); if (this.settings.HttpsFirst && u?.protocol === 'http:' && !isNear(u.hostname) && !this.allowed(u.origin, isPrivate).Plain) { u.protocol = 'https:'; done({ redirectURL: u.href }); } else done({}); return; }
+        this.mains.set(d.id, wc);
         // Once for each page, because a site may put its codes back.
-        const to = this.direct(d.url, isPrivate), first = to !== d.url && !this.cleaned.get(d.webContents.id)?.has(to);
-        if (first) this.cleaned.set(d.webContents.id, (this.cleaned.get(d.webContents.id) ?? new Set()).add(to));
-        void this.upgrade(d.webContents, first ? to : d.url, ses, isPrivate, d.id).catch((): Electron.CallbackResponse => ({})).then((r) => done(r.cancel || r.redirectURL || !first ? r : { redirectURL: to })); return;
+        const to = this.direct(d.url, isPrivate), first = to !== d.url && !this.cleaned.get(wc.id)?.has(to);
+        if (first) this.cleaned.set(wc.id, (this.cleaned.get(wc.id) ?? new Set()).add(to));
+        void this.upgrade(wc, first ? to : d.url, ses, isPrivate, d.id).catch((): Electron.CallbackResponse => ({})).then((r) => done(r.cancel || r.redirectURL || !first ? r : { redirectURL: to })); return;
       }
       const cancel = this.guards(page, isPrivate) && this.blocker.stops(d.url, d.resourceType, page, from && isWeb(from) ? from : page);
       if (cancel && coming) coming.count++; else if (cancel && d.webContents) this.stopped(d.webContents);
@@ -213,9 +223,11 @@ export class Store {
     });
     ses.webRequest.onBeforeSendHeaders((d, done) => done({ requestHeaders: this.settings.PrivacyControl && isWeb(d.url) ? { ...d.requestHeaders, 'Sec-GPC': '1' } : d.requestHeaders }));
     this.signal(ses);
-    ses.webRequest.onResponseStarted((d) => { if (d.resourceType !== 'mainFrame' || !d.webContents) return;
-      const on = this.upgrades.get(d.webContents.id); if (on?.request === d.id) { clearTimeout(on.late); on.answered = true; }
-      const wc = d.webContents, id = wc.id; this.coming.set(id, { url: d.url, count: 0 });
+    ses.webRequest.onCompleted((d) => { this.mains.delete(d.id); });
+    ses.webRequest.onErrorOccurred((d) => { this.mains.delete(d.id); });
+    ses.webRequest.onResponseStarted((d) => { const wc = d.resourceType === 'mainFrame' ? this.whose(d) : undefined; if (!wc) return;
+      const on = this.upgrades.get(wc.id); if (on?.request === d.id) { clearTimeout(on.late); on.answered = true; }
+      const id = wc.id; this.coming.set(id, { url: d.url, count: 0 });
       if (!this.isTab(wc)) wc.once('did-stop-loading', () => this.arrived(id)); // A tab does it itself.
     });
 
