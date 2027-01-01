@@ -35,8 +35,11 @@ test('Chromium keeps web pages in its sandbox', { skip: !process.env.NETSURFER_S
 test('a web page gets nothing of NetSurfer', async () => {
   const p = await open('/links'); await wait(400); assert.equal(await p.title(), 'Links', 'it could load a picture of NetSurfer'); assert.equal(await p.evaluate(() => typeof window.ns + typeof process + typeof require), 'undefinedundefinedundefined');
   assert.equal(a.pages().filter((x) => x.url().includes('app/history')).length, 0); assert.ok(p.frames().every((f) => !/^netsurfer:/.test(f.url())));
+  await p.evaluate(() => { window.got = []; for (const n of ['mousedown', 'click']) addEventListener(n, (e) => window.got.push(`${n} ${e.target.id || e.target.tagName} ${e.clientX},${e.clientY}`), true); });
   const press = await presser(p, '#own', '#shell', '#hist', '#nic'); await press('#own'); await wait(300); assert.equal(await a.address(), web.url + '/links');
-  for (const id of ['shell', 'hist']) { await press('#' + id); await press.over('#own'); await wait(150); await until(`${id} is refused`, async () => /did not run/.test(await a.status())); }
+  for (const id of ['shell', 'hist']) { await press('#' + id); await press.over('#own'); await wait(150); const states = new Set();
+    await until(`${id} is refused`, async () => { const t = await a.status(); states.add(t); return /did not run/.test(t); }).catch(async (e) => {
+      throw new Error(`${e.message}. Status: ${[...states].join(' | ')}. The page got: ${(await p.evaluate(() => [...window.got, document.visibilityState, `${innerWidth}x${innerHeight}`, JSON.stringify(document.getElementById('shell').getBoundingClientRect())])).join('; ')}. Tabs: ${await a.tabs()}. Address: ${await a.address()}`); }); }
   await press('#nic'); await until('nic:surf.to works', async () => (await a.active()) === 'two');
 });
 test('windows that pages open become tabs, and only after a click', async () => {
