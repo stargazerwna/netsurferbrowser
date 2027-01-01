@@ -61,9 +61,9 @@ export class Tab {
     wc.setAudioMuted(!win.store.settings.PlaySounds);
     const touch = () => win.touch();
     wc.on('did-start-loading', () => { this.busy = true; touch(); });
-    wc.on('did-stop-loading', () => { win.store.arrived(id); win.store.going.delete(wc); this.busy = false; touch(); });
-    wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { win.store.going.set(wc, d.url); win.store.forget(id, true, d.url); this.crashed = false; this.status = ''; } });
-    wc.on('did-navigate', (_e, url) => {
+    wc.on('did-stop-loading', () => { console.error('EV stop'); win.store.arrived(id); win.store.going.delete(wc); this.busy = false; touch(); });
+    wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { console.error('EV start', d.url); win.store.going.set(wc, d.url); win.store.forget(id, true, d.url); this.crashed = false; this.status = ''; } });
+    wc.on('did-navigate', (_e, url) => { console.error('EV nav', url);
       win.store.forget(id); this.blocked = win.store.arrived(id); hide(false);
       this.touched = 0; this.url = url; this.failed = false; this.fallback = null; this.icon = isInternal(url) ? '' : win.store.iconFor(url); this.colour = null;
       if (!win.isPrivate) win.store.history.visit(url, '');
@@ -80,7 +80,7 @@ export class Tab {
     });
     wc.on('did-change-theme-color', (_e, colour) => { this.colour = colour; touch(); });
     wc.on('update-target-url', (_e, url) => { this.status = toDisplay(url); touch(); });
-    wc.on('did-fail-load', (_e, code, _text, url, main) => { if (main && code !== ABORTED) void this.fail(code, url); });
+    wc.on('did-fail-load', (_e, code, _text, url, main) => { console.error('EV fail', code, url); if (main && code !== ABORTED) void this.fail(code, url); });
     wc.on('render-process-gone', (_e, d) => { if (d.reason === 'clean-exit') return; this.crashed = true; this.busy = false; this.status = win.store.lang.plain('x.crashed'); touch(); });
     wc.on('will-prevent-unload', (e) => {
       const l = win.store.lang;
