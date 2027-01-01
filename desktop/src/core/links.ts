@@ -1,6 +1,6 @@
 // Addresses without the codes that follow a person from site to site, and links that pass through a tracking address first.
 import { isWeb, parse } from './address.ts';
-const CODES = new Set(('fbclid gclid gclsrc dclid gbraid wbraid msclkid yclid ysclid twclid ttclid igshid igsh li_fat_id epik mc_cid mc_eid _hsenc _hsmi __hssc __hstc __hsfp hsctatracking vero_id vero_conv mkt_tok '
+const CODES = new Set(('fbclid gclid gclsrc dclid gbraid wbraid gad_source gad_campaignid srsltid msclkid yclid ysclid twclid ttclid igshid igsh li_fat_id epik mc_cid mc_eid _hsenc _hsmi __hssc __hstc __hsfp hsctatracking vero_id vero_conv mkt_tok '
   + 'oly_anon_id oly_enc_id ml_subscriber ml_subscriber_hash _openstat rb_clickid wickedid dm_i').split(' '));
 const isCode = (name: string) => { const n = name.toLowerCase(); return n.startsWith('utm_') || CODES.has(n); };
 

@@ -68,7 +68,7 @@ test('links lose their tracking codes and do not pass through trackers', async (
 test('Global Privacy Control', async () => {
   const f = await framed(); assert.ok(f); const p = await a.find('/framed'); for (const x of p.frames()) assert.equal(await x.evaluate(() => navigator.globalPrivacyControl), true);
   assert.ok(seen.length && seen.every((x) => x.headers['sec-gpc'] === '1')); assert.equal(await p.evaluate(() => typeof process + typeof require + typeof window.ns), 'undefinedundefinedundefined');
-  await a.run('options'); const d = await a.find('dialog.html'); await d.getByText('Browsing', { exact: true }).click(); await shot('guard-options'); await d.getByText(/Global Privacy Control/).click(); await d.locator('#ok').click().catch(() => {}); seen.length = 0;
+  await a.run('options'); const d = await a.find('dialog.html'); await d.getByText('Protection', { exact: true }).click(); await shot('guard-options'); await d.getByText(/Global Privacy Control/).click(); await d.locator('#ok').click().catch(() => {}); seen.length = 0;
   await open(web + '/off', 'plain 127.0.0.1'); await until('off', () => seen.some((x) => x.url === '/off')); assert.equal(seen.find((x) => x.url === '/off').headers['sec-gpc'], undefined); assert.equal(await (await a.find('/off')).evaluate(() => navigator.globalPrivacyControl), undefined);
 });
 test('cookies of other sites', async () => {
