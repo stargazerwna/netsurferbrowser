@@ -105,7 +105,7 @@ function draw() {
   if (!editing) address.value = s.address;
   $('site').replaceChildren(icon(s.security === 'secure' ? 'lock' : s.security === 'own' ? 'search' : 'open')); $('site').title = t(s.security === 'secure' ? 'x.secure' : s.security === 'own' ? 'x.builtIn' : 'x.notSecure'); $('site').setAttribute('aria-label', $('site').title);
   $('site').classList.toggle('warn', s.security === 'open' && s.url.startsWith('http:'));
-  $('private').replaceChildren(...(s.isPrivate ? [icon('mask'), t('x.d.private')] : [])); $('star').classList.toggle('on', s.starred);
+  $('private').replaceChildren(...(s.isPrivate ? [icon('mask'), el('b', {}, t('x.d.private')), el('i', {}, t('x.private'))] : [])); $('star').classList.toggle('on', s.starred);
   const guard = $('guard'); guard.hidden = !s.guard; if (s.guard) { guard.classList.toggle('off', !s.guard.on); guard.replaceChildren(icon('guard'), ...(s.guard.on && s.guard.count ? [el('b', {}, s.guard.count > 99 ? '99+' : String(s.guard.count))] : [])); guard.title = s.guard.text; guard.setAttribute('aria-label', s.guard.text); }
   const cl = classic ? [el('span', { class: 'label' }, t('x.linksLabel'))] : [];
   $('links').dataset.context = 'links';

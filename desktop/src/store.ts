@@ -48,7 +48,7 @@ export class Store {
   hostById: (id: number) => Host | null = () => null;
   changed: (what: 'look' | 'data' | 'downloads') => void = () => {};
   /** Pages on their way to https instead of http, by the id of their web contents. */
-  private readonly upgrades = new Map<number, { url: string; hosts: Set<string>; request?: number; answered?: boolean; late?: NodeJS.Timeout }>();
+  private readonly upgrades = new Map<number, { url: string; hosts: Set<string>; request?: number; answered?: boolean; refused?: boolean; late?: NodeJS.Timeout }>();
   /** Is this the page of a tab, which can ask about a site without encryption? */
   isTab: (wc: WebContents) => boolean = () => false;
   /** Pages that have answered, whose tab does not know yet. Their first requests can come before it does. */
@@ -184,7 +184,7 @@ export class Store {
     const was = this.upgrades.get(wc.id), hosts = was?.hosts ?? new Set<string>();
     clearTimeout(was?.late);
     // The site sends its visitors back to http.
-    if (hosts.has(u.hostname)) { this.upgrades.set(wc.id, { url, hosts, answered: true }); return { cancel: true }; }
+    if (hosts.has(u.hostname)) { this.upgrades.set(wc.id, { url, hosts, answered: true, refused: true }); return { cancel: true }; }
     hosts.add(u.hostname);
     // No answer at all: loaded again with the host in the list, it is refused above, and the tab asks.
     const late = setTimeout(() => { if (wc.isDestroyed()) return; this.upgrades.set(wc.id, { url, hosts }); wc.loadURL(url).catch(() => {}); }, 8000);
@@ -192,13 +192,16 @@ export class Store {
     u.protocol = 'https:'; return { redirectURL: u.href };
   }
   /** The address without encryption that was asked for, if https has just been tried instead. */
-  asked(id: number) { return this.upgrades.get(id)?.url ?? null; }
+  asked(id: number, failed: string) {
+    const was = this.upgrades.get(id); if (!was?.hosts.has(parse(failed)?.hostname ?? '')) return null; // An older address failed late.
+    this.forget(id, true); return was.url;
+  }
   /** A new page begins in this tab, or the last one is finished. */
   forget(id: number, begins = false, next = '') {
     this.cleaned.delete(id);
     const was = this.upgrades.get(id); if (!was) return;
     if (next && !was.answered && next.split('#')[0] === was.url.split('#')[0]) return; // It is the page that is being tried, whichever of the two events came first.
-    if (!begins && !was.answered) return; // The page before it has only just come.
+    if (!begins && (!was.answered || was.refused)) return; // The page before it has only just come.
     clearTimeout(was.late); this.upgrades.delete(id);
   }
 

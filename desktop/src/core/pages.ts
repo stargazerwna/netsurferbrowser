@@ -122,7 +122,7 @@ form { display: flex; gap: 8px; max-width: 620px; margin: 14px auto 0; } form in
 .tile:hover { text-decoration: none; color: var(--fg); border-color: var(--btn); } .tile img { border-radius: 6px; }
 .tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .ours { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin: 24px 0 8px; font-size: 13px; }
-section { margin: 30px 0 20px; } .private { max-width: 620px; margin: 30px auto 20px; padding: 14px 18px; box-sizing: border-box; background: var(--card); border-left: 4px solid #7c3aed; border-radius: var(--r); } .private h2 { border: 0; margin: 0 0 6px; font-size: 16px; } .private p { margin: 0; } section ul { list-style: none; padding: 0; } li { margin: 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } small { margin-left: 8px; }`);
+section { margin: 30px 0 20px; } .private { max-width: 620px; margin: 30px auto 20px; padding: 14px 18px; box-sizing: border-box; background: var(--card); border-left: 4px solid #7b2cbf; border-radius: var(--r); } .private h2 { border: 0; margin: 0 0 6px; font-size: 16px; } .private p { margin: 0; } section ul { list-style: none; padding: 0; } li { margin: 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } small { margin-left: 8px; }`);
   }
 
   /** Arranged like the first page of NetSurfer2000: a sand-coloured strip, a sea-blue column and the big picture. */

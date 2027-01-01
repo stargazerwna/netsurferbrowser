@@ -117,8 +117,8 @@ export class Tab {
     const { win } = this, wc = this.wc; if (!wc) return;
     let kind = errorKind(code);
     const typed = this.fallback === url && (kind === 'connect' || kind === 'timeout' || (kind === 'cert' && code === -107)) ? url.replace(/^https:/, 'http:') : null;
-    const plain = win.store.asked(wc.id) ?? (win.store.settings.HttpsFirst && typed && !isNear(new URL(typed).hostname) ? typed : null);
-    win.store.forget(wc.id, true);
+    // Only Store.upgrade refuses a web page, so that code is always a page without https.
+    const plain = win.store.asked(wc.id, url) ?? (code === BLOCKED && /^http:/i.test(url) ? url : null) ?? (win.store.settings.HttpsFirst && typed && !isNear(new URL(typed).hostname) ? typed : null);
     if (plain && kind !== 'site' && kind !== 'offline') { kind = 'plain'; url = plain; }
     else if (this.fallback === url && (kind === 'connect' || kind === 'timeout' || kind === 'cert' && code === -107)) { this.fallback = null; this.load(url.replace(/^https:/, 'http:')); win.note(win.store.lang.plain('x.err.wait')); return; }
     this.fallback = null; this.failed = true; this.shown = ''; this.url = url; this.icon = ''; this.busy = false; this.title = toDisplay(url);
