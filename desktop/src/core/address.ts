@@ -56,6 +56,11 @@ function isLocalHost(h: string): boolean {
   return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b < 32);
 }
 
+/** At home or at work, where sites seldom have a certificate. */
+/** A numeric address in a private network. Names are looked up first: see Store.upgrade. */
+export const isPrivateIp = (ip: string) => (isIp4(ip) && !ip.startsWith('127.') && (isLocalHost(ip) || ip.startsWith('169.254.'))) || /^f([cd][0-9a-f]{2}|e[89ab][0-9a-f]):/i.test(ip);
+export const isNear = (host: string) => isLocalHost(host) || (isIp4(host) && host.startsWith('169.254.')) || (host[0] === '[' && isPrivateIp(host.slice(1, -1))) || !/[.:]/.test(host) || /\.(local|lan|home|internal|home\.arpa)$/i.test(host);
+
 export function resolve(input: string, searchMode = false): Address {
   const text = input.trim();
   if (!text) return { kind: 'navigate', value: START };

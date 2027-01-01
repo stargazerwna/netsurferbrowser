@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { INTERNAL, START, nicAllowed, parseNic, resolve, searchUrl, toDisplay } from '../src/core/address.ts';
+import { INTERNAL, START, isNear, isPrivateIp, nicAllowed, parseNic, resolve, searchUrl, toDisplay } from '../src/core/address.ts';
 import { FOLDER, History, bookmark, decodeText, parseBookmarkHtml, parseBookmarks, parseLegacyHistory, parseLinks, writeBookmarkHtml, writeBookmarks, writeLinks } from '../src/core/files.ts';
 import { Lang } from '../src/core/lang.ts';
 import { Pages } from '../src/core/pages.ts';
 import { defaults, fixSession, fixSettings, newer } from '../src/core/settings.ts';
 import { BUILT_IN, contrast, fixTheme, parseRgb, readTheme, windowVars, writeTheme } from '../src/core/theme.ts';
+import { clean, skip } from '../src/core/links.ts';
 import { blocks, thirdParty } from '../src/core/trackers.ts';
 import { errorKind } from '../src/core/errors.ts';
 
@@ -50,6 +51,14 @@ test('settings changed by hand', () => {
 test('trackers', () => {
   assert.ok(blocks('https://www.google-analytics.com/a.js', 'https://news.gr/')); assert.ok(!blocks('https://www.hotjar.com/', 'https://help.hotjar.com/')); assert.ok(!blocks('https://news.gr/a', 'https://news.gr/')); assert.ok(thirdParty('https://a.com.gr/', 'https://b.com.gr/')); assert.ok(!thirdParty('https://a.b.gr/', 'https://b.gr/'));
 });
+test('links without tracking', () => {
+  assert.equal(clean('https://a.gr/x?utm_source=1&b=%20+2&fbclid=3#utm_x'), 'https://a.gr/x?b=%20+2#utm_x'); assert.equal(clean('https://a.gr/?gclid=1'), 'https://a.gr/'); for (const u of ['https://a.gr/?a=&b', 'https://a.gr/?', 'netsurfer:start', 'https://a.gr/#?utm_source=1']) assert.equal(clean(u), u);
+  const to = 'https://news.gr/a?b=1', e = encodeURIComponent(to);
+  for (const u of ['https://www.google.com/url?sa=t&url=', 'https://www.google.com.gr/url?q=', 'https://l.facebook.com/l.php?h=x&u=', 'https://out.reddit.com/t3_x?url=', 'https://duckduckgo.com/l/?uddg=', `https://l.instagram.com/?u=${encodeURIComponent('https://www.youtube.com/redirect?q=')}`]) assert.equal(skip(u + (u.includes('%3Fq') ? encodeURIComponent(e) : e)), to, u);
+  assert.equal(skip('https://www.bing.com/ck/a?u=a1' + Buffer.from(to).toString('base64url')), to); for (const u of ['https://www.google.com/url?q=javascript:1', 'https://a.gr/url?q=' + e, 'https://www.google.com/search?q=' + e, 'https://www.google.com/url?q=nonsense']) assert.equal(skip(u), u);
+});
+test('hosts that need no https', () => { for (const h of ['localhost', '192.168.1.1', '169.254.1.1', '[fe80::1]', '[::1]', 'printer', 'nas.local', 'tv.home', '[fd12:3456::1]']) assert.ok(isNear(h), h); for (const h of ['a.gr', '8.8.8.8', 'local.gr', 'fd.gr', '[2001:db8::1]', '169.254.evil.gr']) assert.ok(!isNear(h), h); assert.ok(isPrivateIp('10.1.1.1') && isPrivateIp('fe80::1') && !isPrivateIp('8.8.8.8') && !isPrivateIp('2001:db8::1') && !isPrivateIp('fd.gr')); });
+test('the protections are on, also for settings from before them', () => { for (const s of [fixSettings({}, 'en'), fixSettings({ StrictTracking: false }, 'en')]) assert.ok(s.BlockAds && s.BlockOtherCookies && s.HttpsFirst && s.CleanLinks && s.PrivacyControl); });
 test('reasons of failures', () => { for (const [c, k] of [[-105, 'site'], [-106, 'offline'], [-118, 'timeout'], [-102, 'connect'], [-201, 'cert'], [-6, 'other']] as const) assert.equal(errorKind(c), k); });
 test('every page, in both languages and looks', () => {
   for (const code of ['en', 'el']) for (const theme of [BUILT_IN[1], BUILT_IN[9]]) {

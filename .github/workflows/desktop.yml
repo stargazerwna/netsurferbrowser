@@ -24,12 +24,12 @@ jobs:
           sudo apt-get remove -yq libfuse2t64 >/dev/null 2>&1 || true
           sysctl kernel.apparmor_restrict_unprivileged_userns
           export NODE_PATH=$(npm root -g) NETSURFER_PROGRAM=$(ls $PWD/dist/*.AppImage) NETSURFER_SHOTS=$PWD/shots; mkdir -p shots
-          xvfb-run -a -s '-screen 0 1280x860x24' sh -c 'openbox & node --test --test-reporter=spec tests/app.test.mjs'
+          xvfb-run -a -s '-screen 0 1280x860x24' sh -c 'openbox & node --test --test-reporter=spec --test-concurrency=1 tests/app.test.mjs tests/guard.test.mjs'
       - name: Try it again with the rule, and look that the sandbox is on
         run: |
           export NODE_PATH=$(npm root -g) NETSURFER_PROGRAM=$(ls $PWD/dist/*.AppImage) NETSURFER_SANDBOX=1 NETSURFER_SHOTS=$PWD/shots/sandbox; mkdir -p shots/sandbox
           xvfb-run -a "$NETSURFER_PROGRAM" --print-sandbox-rule | sudo sh
-          xvfb-run -a -s '-screen 0 1280x860x24' sh -c 'openbox & node --test --test-reporter=spec tests/app.test.mjs'
+          xvfb-run -a -s '-screen 0 1280x860x24' sh -c 'openbox & node --test --test-reporter=spec --test-concurrency=1 tests/app.test.mjs tests/guard.test.mjs'
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: linux-pictures, path: desktop/shots }
@@ -49,7 +49,7 @@ jobs:
           export NODE_PATH=$(npm root -g) NETSURFER_SHOTS=$PWD/shots NETSURFER_SANDBOX=1 NETSURFER_PROGRAM=/tmp/NetSurfer.app/Contents/MacOS/NetSurfer; mkdir -p shots
           hdiutil attach -quiet -mountpoint /tmp/image dist/*.dmg && cp -R /tmp/image/NetSurfer.app /tmp/ && hdiutil detach -quiet /tmp/image
           codesign --verify --deep --strict --verbose=1 /tmp/NetSurfer.app; lipo -archs $NETSURFER_PROGRAM; plutil -p /tmp/NetSurfer.app/Contents/Info.plist | grep -i 'quarantine\|usage\|minimum'
-          node --test --test-reporter=spec tests/app.test.mjs
+          node --test --test-reporter=spec --test-concurrency=1 tests/app.test.mjs tests/guard.test.mjs
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: mac-pictures, path: desktop/shots }

@@ -5,7 +5,8 @@ import { homedir } from 'node:os';
 import { join, normalize, resolve as path } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { START, isWeb } from './core/address.ts';
-import { writeSafe } from './core/files.ts';
+import { readOr, writeSafe } from './core/files.ts';
+import { fixSettings } from './core/settings.ts';
 import { dialogCall } from './dialogs.ts';
 import { offer, ruleScript, unprotected } from './sandbox.ts';
 import { HERE, Store, fileResponse } from './store.ts';
@@ -35,6 +36,8 @@ let base = line.data || app.getPath('userData');
 if (line.profile) base = join(base, 'Profiles', line.profile);
 mkdirSync(base, { recursive: true }); app.setPath('userData', base);
 if (linux) app.commandLine.appendSwitch('class', 'netsurfer');
+// Chromium itself keeps the cookies of other sites away, from scripts too, but it must be told before it starts.
+if (fixSettings(readOr(join(base, 'settings.json'), (b) => JSON.parse(b.toString()), {}), 'en').BlockOtherCookies) app.commandLine.appendSwitch('test-third-party-cookie-phaseout');
 protocol.registerSchemesAsPrivileged([{ scheme: 'nsui', privileges: { standard: true, secure: true, supportFetchAPI: true } }, { scheme: 'netsurfer', privileges: { standard: true, secure: true } }]);
 
 let program: Program | null = null;
@@ -94,6 +97,8 @@ async function start() {
   const newWindow = (isPrivate: boolean, url?: string | null) => { const w = new NsWindow(program!, isPrivate); if (url !== null) w.typed(url ?? START, false, true); return w; };
   program = { store, windows, unprotected: unprotected(), newWindow, makeDefault, isDefault: () => known, exitAll: () => { for (const w of [...windows]) w.bw.close(); if (mac) app.quit(); } };
   store.hostOf = (wc) => [...windows].find((w) => w.tabs.some((t) => t.wc === wc)) ?? isWindow(BrowserWindow.fromWebContents(wc)?.getParentWindow() ?? null) ?? front();
+  store.stopped = (wc) => { for (const w of windows) { const t = w.tabs.find((x) => x.wc === wc); if (t) { t.blocked++; if (t === w.active) w.touch(); } } };
+  store.isTab = (wc) => [...windows].some((w) => w.tabs.some((t) => t.wc === wc));
   store.hostById = (id) => [...windows].find((w) => w.bw.id === id) ?? null;
   store.changed = (what) => { for (const w of windows) w.redraw(what); };
 

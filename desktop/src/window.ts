@@ -81,6 +81,7 @@ export class NsWindow implements Host {
       tabs: this.tabs.map((t) => ({ id: t.id, title: t.title, icon: t.icon, own: isInternal(t.url), busy: t.busy, group: t.group?.id ?? 0, sleeping: t.sleeping, host: hostOf(t.url), audible: t.wc?.isCurrentlyAudible() ?? false })),
       groups: this.groups.map((g) => ({ ...g })), active: active?.id ?? 0, title,
       nav: { back: wc?.navigationHistory.canGoBack() ?? false, forward: wc?.navigationHistory.canGoForward() ?? false, busy: active?.busy ?? false },
+      guard: this.guard(),
       address: active && !this.isStart(active) ? toDisplay(active.url) : '', url: active?.url ?? '',
       security: !active || isInternal(active.url) ? 'own' : active.secure ? 'secure' : 'open', starred: Boolean(active && store.bookmarks.some((b) => b.url === active.url)),
       zoom: wc ? Math.round(wc.getZoomFactor() * 100) : 100, popup: Boolean(this.blockedPopup), status: this.noteText || active?.status || (active?.busy ? `${l.plain('f0busy')} ${hostOf(active.url)}...` : active?.secure ? l.plain('x.secure') : 'NetSurfer Browser'),
@@ -92,6 +93,12 @@ export class NsWindow implements Host {
     });
   }
   note(text: string, popup = '') { this.noteText = text; this.blockedPopup = popup; clearTimeout(this.noteTimer); this.noteTimer = setTimeout(() => { this.noteText = this.blockedPopup = ''; this.touch(); }, popup ? 15000 : 6000); this.touch(); }
+  /** What the shield beside the address says. */
+  guard() {
+    const t = this.active, l = this.store.lang; if (!t || !isWeb(t.url)) return null;
+    const on = this.store.guards(t.url, this.isPrivate);
+    return { on, count: t.blocked, text: on ? l.plain('x.d.guard.count', String(t.blocked)) : l.plain('x.d.guard.off') };
+  }
   private isStart(t: Tab) { return t.url === START || t.url === INTERNAL || t.url === INTERNAL + 'blank'; }
 
   /** Puts the pages in the places that the window left free for them. */
@@ -456,6 +463,8 @@ export class NsWindow implements Host {
       case 'nav.back.main': void this.run('back'); break;
       case 'nav.side': if (isWeb(t)) this.showPanel('web:' + t); break;
       case 'hide.side': this.closePanel(); break;
+      // From the page that asks for it: see Store.upgrade.
+      case 'surf.plain': if (source !== 'web' && isWeb(t)) { this.store.setSite(new URL(t).origin, 'Plain', true, this.isPrivate); this.navigate(t); } break;
       case 'reload.main': case 'refresh.main': void this.run('reload'); break;
       case 'reload2.main': void this.run('reloadHard'); break;
       case 'bookmarks.addnew': if (source === 'web') void this.ask(l.get('f0nicActivate2'), l.plain('x.ok'), l.plain('x.cancel')).then((a) => { if (a.yes) this.addBookmark(); }); else this.addBookmark(); break;
@@ -467,10 +476,13 @@ export class NsWindow implements Host {
       case 'history.remove': this.store.history.remove(t); this.redraw('data'); for (const x of this.tabs) if (x.wc && x.url.startsWith(INTERNAL + 'history')) x.wc.reload(); break;
       case 'site.set': {
         const m = /^(\w+)\|(ask|allow|block)\|(.+)$/.exec(t), o = m && originOf(m[3]);
-        if (m && o && SITE_NAMES.includes(m[1] as SiteName)) { this.store.setSite(o, m[1] as SiteName, m[2] === 'ask' ? null : m[2] === 'allow', this.isPrivate); this.refreshInfo(); }
+        if (m && o && (m[1] === 'Protection' || SITE_NAMES.includes(m[1] as any))) {
+          const on = m[1] === 'Protection' ? (m[2] === 'block' ? false : null) : m[2] === 'ask' ? null : m[2] === 'allow';
+          this.store.setSite(o, m[1] as SiteName, on, this.isPrivate); this.refreshInfo(); if (m[1] === 'Protection') void this.run('reload');
+        }
         break;
       }
-      case 'site.reset': { const o = originOf(t); if (o) for (const s of SITE_NAMES) this.store.setSite(o, s, null, this.isPrivate); this.refreshInfo(); break; }
+      case 'site.reset': { const o = originOf(t); if (o) for (const s of [...SITE_NAMES, 'Protection', 'Plain'] as const) this.store.setSite(o, s, null, this.isPrivate); this.refreshInfo(); break; }
       case 'site.clear': { const o = originOf(t); if (o) void this.ask(l.get('x.site.clearAsk', new URL(o).host), l.plain('x.ok'), l.plain('x.cancel')).then(async (a) => { if (a.yes) { await this.store.clearSite(o, this.store.sessionFor(this.isPrivate)); this.note(l.plain('x.site.cleared')); } }); break; }
       default: this.note(l.plain('x.nicUnknown', n.command));
     }

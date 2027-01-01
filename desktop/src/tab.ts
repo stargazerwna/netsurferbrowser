@@ -2,7 +2,7 @@
 import { WebContentsView, dialog, type WebContents } from 'electron';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { INTERNAL, type Address, isInternal, isNic, isWeb, originOf, parseNic, searchFrom, toDisplay } from './exports.ts';
+import { INTERNAL, type Address, isInternal, isNear, isNic, isWeb, originOf, parseNic, searchFrom, toDisplay } from './exports.ts';
 import { errorKind } from './core/errors.ts';
 import type { PageInfo } from './core/pages.ts';
 import { HERE } from './store.ts';
@@ -21,6 +21,8 @@ export class Tab {
   colour: string | null = null;
   /** When the person last clicked or pressed a key in this page. A page may open one window for it. */
   touched = 0;
+  /** Requests that the blocker stopped in this page. */
+  blocked = 0;
   private fallback: string | null = null;
 
   constructor(win: NsWindow) { this.win = win; this.title = win.store.lang.plain('x.untitled'); }
@@ -35,12 +37,13 @@ export class Tab {
 
   static preferences(win: NsWindow): Electron.WebPreferences {
     const s = win.store.settings;
-    return { session: win.store.sessionFor(win.isPrivate), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, plugins: true, spellcheck: process.platform === 'darwin', javascript: s.RunScripts, images: s.ShowPictures, autoplayPolicy: 'user-gesture-required', safeDialogs: true };
+    // nodeIntegrationInSubFrames gives no Node to pages in a sandbox. It only lets src/signal.ts reach frames too.
+    return { session: win.store.sessionFor(win.isPrivate), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, plugins: true, nodeIntegrationInSubFrames: true, spellcheck: process.platform === 'darwin', javascript: s.RunScripts, images: s.ShowPictures, autoplayPolicy: 'user-gesture-required', safeDialogs: true };
   }
 
   load(url: string, fallBack = false) {
     this.start();
-    this.fallback = fallBack ? url : null;
+    this.fallback = fallBack ? new URL(url).href : null; // As Chromium writes it, with the last slash.
     this.url = url; this.failed = false;
     this.wc?.loadURL(url).catch(() => {}); // did-fail-load tells
     this.win.touch();
@@ -52,18 +55,22 @@ export class Tab {
     if (this.view) return;
     const { win } = this;
     const view = (this.view = new WebContentsView(options ?? { webPreferences: Tab.preferences(win) })), wc = view.webContents;
+    const id = wc.id, hide = (looked: boolean) => { if (!wc.isDestroyed() && win.store.guards(wc.getURL(), win.isPrivate)) win.store.blocker.hide(wc, looked).catch(() => {}); };
     view.setBackgroundColor('#ffffff');
     win.hold(this);
     wc.setAudioMuted(!win.store.settings.PlaySounds);
     const touch = () => win.touch();
     wc.on('did-start-loading', () => { this.busy = true; touch(); });
-    wc.on('did-stop-loading', () => { this.busy = false; touch(); });
-    wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { this.crashed = false; this.status = ''; } });
+    wc.on('did-stop-loading', () => { win.store.arrived(id); this.busy = false; touch(); });
+    wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { win.store.forget(id, true); this.crashed = false; this.status = ''; } });
     wc.on('did-navigate', (_e, url) => {
+      win.store.forget(id); this.blocked = win.store.arrived(id); hide(false);
       this.touched = 0; this.url = url; this.failed = false; this.fallback = null; this.icon = isInternal(url) ? '' : win.store.iconFor(url); this.colour = null;
       if (!win.isPrivate) win.store.history.visit(url, '');
       touch();
     });
+    wc.on('dom-ready', () => hide(true));
+    wc.on('did-finish-load', () => { const url = wc.getURL(); setTimeout(() => { if (!wc.isDestroyed() && wc.getURL() === url) hide(true); }, 1500); }); // Ads often come last.
     wc.on('did-navigate-in-page', (_e, url, main) => { if (!main) return; this.url = url; if (!win.isPrivate) win.store.history.visit(url, this.title); touch(); });
     wc.on('page-title-updated', (_e, title) => { this.title = title || toDisplay(wc.getURL()); if (!win.isPrivate && !this.failed) win.store.history.setTitle(wc.getURL(), title); touch(); });
     wc.on('page-favicon-updated', async (_e, urls) => {
@@ -98,7 +105,7 @@ export class Tab {
     wc.on('zoom-changed', (_e, way) => win.zoom(way === 'in' ? 1 : -1));
     wc.on('login', (e, d, info, done) => { e.preventDefault(); void win.login(d.url, info, done); });
     wc.on('select-client-certificate', (e, url, list, done) => { e.preventDefault(); void win.chooseCertificate(url, list, done as (c?: Electron.Certificate) => void); });
-    wc.on('destroyed', () => win.gone(this));
+    wc.on('destroyed', () => { win.store.forget(id, true); win.gone(this); });
     if (options) { this.url = wc.getURL(); touch(); }
   }
 
@@ -107,15 +114,19 @@ export class Tab {
 
   private async fail(code: number, url: string) {
     const { win } = this, wc = this.wc; if (!wc) return;
-    const kind = errorKind(code);
-    if (this.fallback === url && (kind === 'connect' || kind === 'timeout' || kind === 'cert' && code === -107)) { this.fallback = null; this.load(url.replace(/^https:/, 'http:')); win.note(win.store.lang.plain('x.err.wait')); return; }
+    let kind = errorKind(code);
+    const typed = this.fallback === url && (kind === 'connect' || kind === 'timeout' || (kind === 'cert' && code === -107)) ? url.replace(/^https:/, 'http:') : null;
+    const plain = win.store.asked(wc.id) ?? (win.store.settings.HttpsFirst && typed && !isNear(new URL(typed).hostname) ? typed : null);
+    win.store.forget(wc.id, true);
+    if (plain && kind !== 'site' && kind !== 'offline') { kind = 'plain'; url = plain; }
+    else if (this.fallback === url && (kind === 'connect' || kind === 'timeout' || kind === 'cert' && code === -107)) { this.fallback = null; this.load(url.replace(/^https:/, 'http:')); win.note(win.store.lang.plain('x.err.wait')); return; }
     this.fallback = null; this.failed = true; this.url = url; this.icon = ''; this.busy = false; this.title = toDisplay(url);
     win.touch();
-    if (code === BLOCKED && isInternal(url)) return;
+    if (code === BLOCKED && kind !== 'plain' && isInternal(url)) return;
     // The address stays that of the page that failed, so Reload and Back work.
     const html = win.store.pages().errorPage(url, kind, LOGO());
     await wc.executeJavaScript(`if (location.protocol === 'chrome-error:') { document.open(); document.write(${JSON.stringify(html)}); document.close(); }`).catch(() => {});
-    if (this.failed && this.wc) { this.title = win.store.lang.plain(kind === 'cert' ? 'x.d.cert.t' : `x.err.${kind}.t`); this.icon = ''; win.touch(); }
+    if (this.failed && this.wc) { this.title = win.store.lang.plain(kind === 'cert' || kind === 'plain' ? `x.d.${kind}.t` : `x.err.${kind}.t`); this.icon = ''; win.touch(); }
   }
 
   reload(hard = false) {

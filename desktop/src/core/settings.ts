@@ -8,7 +8,7 @@ export const defaults = (language: string) => ({
   Language: language, HomePage: START, StartWith: 'HomePage' as 'HomePage' | 'LastPage' | 'BlankPage' | 'LastTabs', Session: { Groups: [], Tabs: [], Active: -1 } as Session,
   VerticalTabs: false, VerticalTabsWidth: 220, HistoryDays: 30, SearchEngine: 'Startpage', Theme: AUTOMATIC, OwnThemes: [] as Theme[], WebPanels: [] as string[],
   ShowModernMenuBar: false, ShowMenuBar: true, ShowNavigation: true, ShowLogo: true, ShowLocation: true, ShowLinks: true, ShowStatusBar: true, ShowPanelBar: true, PanelWidth: 320,
-  AllowPopups: false, PlaySounds: true, ShowPictures: true, RunScripts: true, StrictTracking: false, CheckForUpdates: true, NextUpdateCheck: 0, UserAgent: '', Window: [] as number[], Maximized: false,
+  AllowPopups: false, PlaySounds: true, ShowPictures: true, RunScripts: true, BlockAds: true, BlockOtherCookies: true, HttpsFirst: true, CleanLinks: true, PrivacyControl: true, CheckForUpdates: true, NextUpdateCheck: 0, UserAgent: '', Window: [] as number[], Maximized: false,
 });
 export type Settings = ReturnType<typeof defaults>;
 const MOST_TABS = 500;

@@ -8,10 +8,10 @@ import { type Theme, pageCss } from './theme.ts';
 export const CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 export const SUPPORT = 'https://netsurferbrowser.com/donate/';
 export const SITE_NAMES = ['Geolocation', 'Camera', 'Microphone', 'Notifications', 'ClipboardRead', 'FileReadWrite', 'MidiSystemExclusiveMessages', 'WindowManagement'] as const;
-export type SiteName = (typeof SITE_NAMES)[number];
+export type SiteName = (typeof SITE_NAMES)[number] | 'Protection' | 'Plain';
 export type PageInfo = { url: string; title: string; security: string; origin: string | null; allowed: Partial<Record<SiteName, boolean>> };
 export type Download = { id: number; name: string; path: string; url: string; state: 'progressing' | 'completed' | 'cancelled' | 'interrupted'; got: number; total: number };
-export type LoadError = 'other' | 'internal' | 'site' | 'offline' | 'connect' | 'timeout' | 'cert' | 'crash';
+export type LoadError = 'other' | 'internal' | 'site' | 'offline' | 'connect' | 'timeout' | 'cert' | 'crash' | 'plain';
 export type Context = {
   lang: Lang; settings: Settings; history: History; bookmarks: Bookmark[]; links: Link[]; downloads: Download[]; theme: Theme; user: string; version: string; chromium: string; mac: boolean;
   info?: PageInfo | null; original: (name: 'gohome.htm' | 'LICENSE.md' | 'notices.txt') => string;
@@ -86,13 +86,14 @@ ${body}
   errorPage(url: string, error: LoadError, logo = '/asset/netsurfer.webp'): string {
     if (url.startsWith('file:') && error === 'other') return this.message('x.err.file', url, logo);
     if (error === 'cert') return this.message('x.d.cert', url, logo);
+    if (error === 'plain') return this.message('x.d.plain', url, logo, `<a href="${E(nic('surf.plain', url))}">${this.t('x.d.plain.go')}</a> &nbsp; `);
     if (error === 'crash') return this.shell('NetSurfer', `<main><img src="${logo}" alt="" width=120 height=120><h1>${this.t('x.crashed')}</h1></main>`, MESSAGE_CSS);
     return this.message(`x.err.${error}`, url, logo);
   }
-  private message(key: string, url: string, logo: string) {
+  private message(key: string, url: string, logo: string, more = '') {
     const again = isWeb(url) ? `<a class=again href="${E(url)}">${this.t('x.err.again')}</a>` : '';
     return this.shell(this.t(key + '.t'), `<main><img src="${logo}" alt="" width=120 height=120><h1>${this.t(key + '.t')}</h1><p>${this.t(key)}</p><p class=dim>${E(toDisplay(url))}</p>
-<p>${again} <a href="${START}">${this.t('x.err.start')}</a></p><footer class=dim>NetSurfer Browser</footer></main>`, MESSAGE_CSS);
+<p>${again} ${more}<a href="${START}">${this.t('x.err.start')}</a></p><footer class=dim>NetSurfer Browser</footer></main>`, MESSAGE_CSS);
   }
 
   /** A search box over tiles for the user's own pages. */
@@ -204,6 +205,8 @@ ol { margin: 20px 0; padding-left: 42px; } h2 { border-color: #2a7fb8; } .site b
   /** Every choice is a link with an internal command, because the page has no scripts. */
   private sitePart(origin: string, allowed: PageInfo['allowed']): string {
     let s = `<h2>${this.t('x.site')}</h2><p><small>${E(origin)}</small></p><table class=site>`;
+    const guarded = allowed.Protection !== false;
+    s += `<tr><th>${this.t('x.d.protect')}</th><td>${[true, false].map((v) => (v === guarded ? `<b>${this.t(v ? 'x.d.on' : 'x.d.off')}</b>` : `<a href="${E(nic('site.set', `Protection|${v ? 'allow' : 'block'}|${origin}`))}">${this.t(v ? 'x.d.on' : 'x.d.off')}</a>`)).join('')}</td></tr>`;
     for (const name of SITE_NAMES) {
       const now = allowed[name] === undefined ? 'ask' : allowed[name] ? 'allow' : 'block';
       s += `<tr><th>${this.t('x.site.' + name)}</th><td>${['ask', 'allow', 'block'].map((c) => (c === now ? `<b>${this.t('x.site.' + c)}</b>` : `<a href="${E(nic('site.set', `${name}|${c}|${origin}`))}">${this.t('x.site.' + c)}</a>`)).join('')}</td></tr>`;
@@ -224,7 +227,7 @@ ol { margin: 20px 0; padding-left: 42px; } h2 { border-color: #2a7fb8; } .site b
   }
 
   private aboutPage = () => this.shell(this.t('f0mnuHelp8'), `<main><img src="/asset/netsurfer.webp" alt="NetSurfer" width=170 height=170><h1>NetSurfer Browser ${E(this.c.version)}</h1>
-<p>${this.t('x.about.engine', this.c.chromium)}</p><p>CyberStar Development Team<br>&copy; 1999&ndash;2026 <a href="https://nerdid.lpapadopoulos.com/">Leonidas Papadopoulos</a></p>
+<p>${this.t('x.about.engine', this.c.chromium)}</p><p>CyberStar Development Team<br>&copy; 1999&ndash;2027 <a href="https://nerdid.lpapadopoulos.com/">Leonidas Papadopoulos</a></p>
 <p><a href="https://netsurferbrowser.com/">netsurferbrowser.com</a> &middot; <a href="/releases">${this.t('f0mnuHelp2')}</a> &middot; <a href="/license">${this.t('x.license')}</a></p><p>${this.support}</p></main>`, 'main { text-align: center; margin-top: 6vh; } h1 { margin-top: 16px; }');
 
   /** LICENSE.md, with the few kinds of Markdown that it uses. */

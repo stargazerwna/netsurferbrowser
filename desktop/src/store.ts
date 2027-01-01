@@ -4,13 +4,14 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { basename, extname, join } from 'node:path';
-import { isInternal, isNic, isWeb, originOf, parse } from './core/address.ts';
+import { Blocker } from './blocker.ts';
+import { isInternal, isNear, isNic, isPrivateIp, isWeb, originOf, parse } from './core/address.ts';
 import { type Bookmark, History, type Link, bookmark, decodeText, parseBookmarks, parseLinks, readOr, writeBookmarks, writeLinks, writeSafe } from './core/files.ts';
 import { Lang } from './core/lang.ts';
+import { clean, skip } from './core/links.ts';
 import { CSP, type Download, type PageInfo, Pages, type SiteName } from './core/pages.ts';
 import { type Settings, fixSettings, newer } from './core/settings.ts';
 import { type Theme, findTheme } from './core/theme.ts';
-import { blocks, thirdParty } from './core/trackers.ts';
 
 export const HERE = import.meta.dirname;
 export const UPDATE_FILE = 'https://netsurferbrowser.com/4/desktop.json', DOWNLOAD_PAGE = 'https://netsurferbrowser.com/4/';
@@ -43,6 +44,16 @@ export class Store {
   hostOf: (wc: WebContents) => Host | null = () => null;
   hostById: (id: number) => Host | null = () => null;
   changed: (what: 'look' | 'data' | 'downloads') => void = () => {};
+  /** Pages on their way to https instead of http, by the id of their web contents. */
+  private readonly upgrades = new Map<number, { url: string; hosts: Set<string>; request?: number; answered?: boolean; late?: NodeJS.Timeout; again?: boolean }>();
+  /** Is this the page of a tab, which can ask about a site without encryption? */
+  isTab: (wc: WebContents) => boolean = () => false;
+  /** Pages that have answered, whose tab does not know yet. Their first requests can come before it does. */
+  private readonly coming = new Map<number, { url: string; count: number }>();
+  arrived(id: number) { const n = this.coming.get(id)?.count ?? 0; this.coming.delete(id); return n; }
+  /** The blocker stopped something in this page. */
+  stopped: (wc: WebContents) => void = () => {};
+  readonly blocker = new Blocker(join(HERE, 'blocker.bin'));
   readonly web: WebSession;
   private priv: WebSession | null = null;
   private count = 0;
@@ -76,6 +87,7 @@ export class Store {
     const language = this.settings.Language;
     this.settings = fixSettings({ ...this.settings, ...s }, language);
     if (this.settings.Language !== language) this.lang = this.loadLang();
+    if ('PrivacyControl' in s) for (const ses of [this.web, this.priv]) if (ses) this.signal(ses);
     if ('UserAgent' in s) for (const ses of [this.web, this.priv]) ses?.setUserAgent(this.agent);
     if ('HistoryDays' in s) this.history.expire(this.settings.HistoryDays);
     this.saveSettings(); this.changed('look');
@@ -133,6 +145,51 @@ export class Store {
     return this.settings.UserAgent || `${session.defaultSession.getUserAgent().replace(/ (?:NetSurfer|netsurfer|Electron)\/\S+/g, '').replace(/(Chrome\/\d+)[\d.]+/, '$1.0.0.0')} NSBR/${app.getVersion().split('.').slice(0, 2).join('.')}`;
   }
 
+  /** Tells the scripts of pages about Global Privacy Control, or stops telling them. */
+  private signal(ses: WebSession) {
+    for (const p of ses.getPreloadScripts()) ses.unregisterPreloadScript(p.id);
+    if (this.settings.PrivacyControl) ses.registerPreloadScript({ type: 'frame', filePath: join(HERE, 'signal.cjs') });
+  }
+  /** Addresses that the page on its way in this tab was already sent to without tracking codes. */
+  private readonly cleaned = new Map<number, Set<string>>();
+  /** The real address of a link: past the addresses that only count it, and without tracking codes. */
+  direct(url: string, isPrivate = false) {
+    if (!this.settings.CleanLinks) return url;
+    const to = skip(url), o = isWeb(to) ? originOf(to) : null;
+    return o && this.allowed(o, isPrivate).Protection !== false ? clean(to) : to;
+  }
+
+  /** Are ads and trackers blocked in this page? */
+  guards(page: string, isPrivate: boolean) { const o = isWeb(page) ? originOf(page) : null; return this.settings.BlockAds && o !== null && this.allowed(o, isPrivate).Protection !== false; }
+
+  /** A page without encryption is tried with it first. If that fails, the tab asks the user: see Tab.fail. */
+  private async upgrade(wc: WebContents, url: string, ses: WebSession, isPrivate: boolean, request: number): Promise<Electron.CallbackResponse> {
+    const u = parse(url);
+    if (!this.settings.HttpsFirst || u?.protocol !== 'http:' || isNear(u.hostname) || this.allowed(u.origin, isPrivate).Plain || !this.isTab(wc)) return {};
+    // A router may have a name of its own, such as fritz.box.
+    const found = (await ses.resolveHost(u.hostname).catch(() => null))?.endpoints ?? [];
+    if (wc.isDestroyed() || (found.length && found.every((e) => isPrivateIp(e.address)))) return {};
+    const was = this.upgrades.get(wc.id), hosts = was?.hosts ?? new Set<string>();
+    clearTimeout(was?.late);
+    // The site sends its visitors back to http.
+    if (hosts.has(u.hostname)) { this.upgrades.set(wc.id, { url, hosts, answered: true }); return { cancel: true }; }
+    hosts.add(u.hostname);
+    // No answer at all: loaded again with the host in the list, it is refused above, and the tab asks.
+    const late = setTimeout(() => { if (wc.isDestroyed()) return; this.upgrades.set(wc.id, { url, hosts, again: true }); wc.loadURL(url).catch(() => {}); }, 8000);
+    this.upgrades.set(wc.id, { url, hosts, request, late });
+    u.protocol = 'https:'; return { redirectURL: u.href };
+  }
+  /** The address without encryption that was asked for, if https has just been tried instead. */
+  asked(id: number) { return this.upgrades.get(id)?.url ?? null; }
+  /** A new page begins in this tab, or the last one is finished. */
+  forget(id: number, begins = false) {
+    this.cleaned.delete(id);
+    const was = this.upgrades.get(id); if (!was) return;
+    if (begins && was.again) { was.again = false; return; }
+    if (!begins && !was.answered) return; // The page before it has only just come.
+    clearTimeout(was.late); this.upgrades.delete(id);
+  }
+
   private prepare(ses: WebSession, isPrivate: boolean) {
     ses.setUserAgent(this.agent);
     // On Linux and Windows it would download word lists. The Mac has its own.
@@ -140,22 +197,25 @@ export class Store {
     ses.protocol.handle('netsurfer', (r) => this.serve(r.url));
 
     ses.webRequest.onBeforeRequest((d, done) => {
-      const page = d.webContents?.getURL() ?? d.referrer;
+      const coming = d.webContents && this.coming.get(d.webContents.id), page = coming?.url || d.webContents?.getURL() || d.referrer, main = d.resourceType === 'mainFrame', from = d.frame?.url;
       // NetSurfer's pages and pictures are only for NetSurfer's pages.
-      if (isInternal(d.url)) { const from = d.frame?.url; done({ cancel: d.resourceType !== 'mainFrame' && !(from && isInternal(from)) }); return; }
-      done({ cancel: d.resourceType !== 'mainFrame' && isWeb(page) && blocks(d.url, page) });
+      if (isInternal(d.url)) { done({ cancel: !main && !(from && isInternal(from)) }); return; }
+      if (main) {
+        if (!d.webContents || d.method !== 'GET') { done({}); return; }
+        // Once for each page, because a site may put its codes back.
+        const to = this.direct(d.url, isPrivate), first = to !== d.url && !this.cleaned.get(d.webContents.id)?.has(to);
+        if (first) this.cleaned.set(d.webContents.id, (this.cleaned.get(d.webContents.id) ?? new Set()).add(to));
+        void this.upgrade(d.webContents, first ? to : d.url, ses, isPrivate, d.id).catch((): Electron.CallbackResponse => ({})).then((r) => done(r.cancel || r.redirectURL || !first ? r : { redirectURL: to })); return;
+      }
+      const cancel = this.guards(page, isPrivate) && this.blocker.stops(d.url, d.resourceType, page, from && isWeb(from) ? from : page);
+      if (cancel && coming) coming.count++; else if (cancel && d.webContents) this.stopped(d.webContents);
+      done({ cancel });
     });
-    const strict = (d: { url: string; resourceType: string; webContents?: WebContents; referrer?: string }) => this.settings.StrictTracking && d.resourceType !== 'mainFrame' && thirdParty(d.url, d.webContents?.getURL() ?? d.referrer ?? '');
-    ses.webRequest.onBeforeSendHeaders((d, done) => {
-      if (strict(d)) for (const k of Object.keys(d.requestHeaders)) if (k.toLowerCase() === 'cookie') delete d.requestHeaders[k];
-      done({ requestHeaders: d.requestHeaders });
-    });
-    ses.webRequest.onHeadersReceived((d, done) => {
-      const h = d.responseHeaders;
-      if (!h || !strict(d)) { done({}); return; }
-      for (const k of Object.keys(h)) if (k.toLowerCase() === 'set-cookie') delete h[k];
-      done({ responseHeaders: h });
-    });
+    ses.webRequest.onBeforeSendHeaders((d, done) => done({ requestHeaders: this.settings.PrivacyControl && isWeb(d.url) ? { ...d.requestHeaders, 'Sec-GPC': '1' } : d.requestHeaders }));
+    this.signal(ses);
+    ses.webRequest.onResponseStarted((d) => { if (d.resourceType !== 'mainFrame' || !d.webContents) return;
+      const on = this.upgrades.get(d.webContents.id); if (on?.request === d.id) { clearTimeout(on.late); on.answered = true; }
+      if (this.isTab(d.webContents)) this.coming.set(d.webContents.id, { url: d.url, count: 0 }); });
 
     ses.setPermissionRequestHandler((wc, permission, done, details) => { void this.permit(wc, permission, details, isPrivate).then(done, () => done(false)); });
     ses.setPermissionCheckHandler((_wc, permission, origin, details) => {

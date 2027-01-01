@@ -18,6 +18,8 @@
     "pack": "node pack.mjs"
   },
   "devDependencies": {
+    "@eyeo/filterlists": "1.0.114",
+    "@ghostery/adblocker": "^2.20.7",
     "@types/node": "^24.19.5",
     "electron": "^45.8.3",
     "electron-builder": "^26.18.0",

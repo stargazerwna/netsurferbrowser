@@ -1,6 +1,6 @@
 // The menus of NetSurfer, with the names and the order of NetSurfer III. They are menus of the system, so they open over the page.
 import { app, clipboard, Menu, nativeImage, type MenuItemConstructorOptions as Item, type WebContents } from 'electron';
-import { ENGINES, isInternal, isSafeToStore, isWeb, searchUrl, toDisplay } from './core/address.ts';
+import { ENGINES, isInternal, isSafeToStore, isWeb, originOf, searchUrl, toDisplay } from './core/address.ts';
 import { isFolder, isSeparator } from './core/files.ts';
 import { AUTOMATIC, BUILT_IN } from './core/theme.ts';
 import { acceleratorOf } from './keys.ts';
@@ -55,6 +55,10 @@ export class Menus {
       case 'back': case 'forward': return this.travel(kind === 'back');
       case 'reload': return [this.c('f0loadTBMenus3', 'reload'), this.c('f0loadTBMenus1', 'reloadHard')];
       case 'search': return ENGINES.map((e) => ({ label: e.name, click: () => w.navigate(e.home) }));
+      case 'guard': {
+        const g = w.guard(), o = originOf(w.active?.url ?? ''); if (!g || !o) return null;
+        return [{ label: g.text, enabled: false }, sep, { label: this.t('x.d.guard.site', new URL(o).host), type: 'checkbox', checked: g.on, enabled: w.store.settings.BlockAds, click: () => w.command({ command: 'site.set', target: `Protection|${g.on ? 'block' : 'allow'}|${o}` }, 'user') }, sep, this.c('f0mnuView37', 'info'), this.c('f0mnuEdit8', 'options')];
+      }
       case 'translate': return this.translate();
       case 'star': { const u = w.active?.url; return [this.c('x.starShow', 'bookmarks'), this.c('f0mnuBmk2', 'editBookmarks'), sep, this.c('x.starRemove', 'removeBookmark', {}, u)]; }
       default: return null;
@@ -135,7 +139,7 @@ export class Menus {
   page(wc: WebContents, p: Electron.ContextMenuParams, tab: Tab | null): Menu {
     const { w } = this, m: Item[] = [], link = isWeb(p.linkURL) || isInternal(p.linkURL), add = (label: string, click: () => void, more: Item = {}) => m.push({ label, click, ...more }), rule = () => { if (m.length && m[m.length - 1].type !== 'separator') m.push(sep); };
     if (p.linkURL && link) { add(this.t('x.openNewTab'), () => w.openTab(p.linkURL, false, tab)); if (isWeb(p.linkURL)) add(this.t('x.d.openPrivate'), () => w.program.newWindow(true, p.linkURL)); }
-    if (p.linkURL) { add(this.t('x.d.copyLink'), () => clipboard.writeText(p.linkURL.replace(/^mailto:/, ''))); rule(); }
+    if (p.linkURL) { add(this.t('x.d.copyLink'), () => clipboard.writeText(w.store.direct(p.linkURL).replace(/^mailto:/, ''))); rule(); }
     if (p.mediaType === 'image' && p.hasImageContents) { if (isWeb(p.srcURL)) add(this.t('x.d.openImage'), () => w.openTab(p.srcURL, true, tab)); add(this.t('x.d.saveImage'), () => wc.downloadURL(p.srcURL)); add(this.t('x.d.copyImage'), () => wc.copyImageAt(p.x, p.y)); rule(); }
     if (p.misspelledWord) { for (const s of p.dictionarySuggestions.slice(0, 5)) add(s, () => wc.replaceMisspelling(s)); rule(); }
     if (p.isEditable) add(this.t('f0mnuEdit1'), () => wc.cut(), { enabled: p.editFlags.canCut });

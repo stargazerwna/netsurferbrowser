@@ -3,7 +3,7 @@ import { $, el, icon, look, ns, siteIcon } from './common.ts';
 
 type TabState = { id: number; title: string; icon: string; own: boolean; busy: boolean; group: number; sleeping: boolean; host: string; audible: boolean };
 type GroupState = { id: number; name: string; colour: number; collapsed: boolean };
-type State = { tabs: TabState[]; groups: GroupState[]; active: number; title: string; nav: { back: boolean; forward: boolean; busy: boolean }; address: string; url: string; security: string; starred: boolean; zoom: number; popup: boolean; status: string; screen: string; maximized: boolean; focused: boolean; systemFull: boolean;
+type State = { tabs: TabState[]; groups: GroupState[]; active: number; title: string; nav: { back: boolean; forward: boolean; busy: boolean }; address: string; url: string; security: string; guard: { on: boolean; count: number; text: string } | null; starred: boolean; zoom: number; popup: boolean; status: string; screen: string; maximized: boolean; focused: boolean; systemFull: boolean;
   links: { name: string; url: string; tip: string; icon: string; host: string }[]; panels: { url: string; host: string; icon: string }[]; panel: { page: string; title: string }; mini: boolean; isPrivate: boolean; downloading: number; unprotected: boolean; engine: string; settings: any; look: any };
 const PALETTE = ['#1a73e8', '#c83028', '#f2b400', '#188038', '#d01884', '#843cdc', '#007b83', '#6e747c'], NAMES = ['blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'grey'];
 
@@ -106,6 +106,7 @@ function draw() {
   $('site').replaceChildren(icon(s.security === 'secure' ? 'lock' : s.security === 'own' ? 'search' : 'open')); $('site').title = t(s.security === 'secure' ? 'x.secure' : s.security === 'own' ? 'x.builtIn' : 'x.notSecure'); $('site').setAttribute('aria-label', $('site').title);
   $('site').classList.toggle('warn', s.security === 'open' && s.url.startsWith('http:'));
   $('private').replaceChildren(...(s.isPrivate ? [icon('mask'), t('x.private')] : [])); $('star').classList.toggle('on', s.starred);
+  const guard = $('guard'); guard.hidden = !s.guard; if (s.guard) { guard.classList.toggle('off', !s.guard.on); guard.replaceChildren(icon('guard'), ...(s.guard.on && s.guard.count ? [el('b', {}, s.guard.count > 99 ? '99+' : String(s.guard.count))] : [])); guard.title = s.guard.text; guard.setAttribute('aria-label', s.guard.text); }
   const cl = classic ? [el('span', { class: 'label' }, t('x.linksLabel'))] : [];
   $('links').dataset.context = 'links';
   $('links').replaceChildren(...cl, ...s.links.map((x, i) => el('button', { class: 'text link', title: `${x.tip || x.name}\n${x.url}`, 'data-run': 'open', 'data-arg': x.url, 'data-url': x.url, 'data-context': `link:${i}` }, classic ? el('img', { src: 'asset/retro_link.png', alt: '', width: 20, height: 18 }) : siteIcon(x.icon, x.host), x.name)));
