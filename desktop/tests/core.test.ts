@@ -7,6 +7,7 @@ import { Lang } from '../src/core/lang.ts';
 import { Pages } from '../src/core/pages.ts';
 import { defaults, fixSession, fixSettings, newer } from '../src/core/settings.ts';
 import { BUILT_IN, contrast, fixTheme, parseRgb, readTheme, windowVars, writeTheme } from '../src/core/theme.ts';
+import { BUILT_IN_LINKS, readStartLinks } from '../src/core/startlinks.ts';
 import { isSister, readCookie } from '../src/core/sisters.ts';
 import { clean, skip } from '../src/core/links.ts';
 import { blocks, thirdParty } from '../src/core/trackers.ts';
@@ -63,13 +64,21 @@ test('sites that belong together', () => {
   assert.deepEqual(readCookie('https://a.b/', 'x=1=2; Max-Age=60; Path=/p; Secure; HttpOnly; SameSite=None', 1000), { url: 'https://a.b/', name: 'x', value: '1=2', path: '/p', secure: true, httpOnly: true, sameSite: 'no_restriction', expirationDate: 61 });
   for (const l of ['x=1', 'x=1; Secure', 'x=1; Secure; SameSite=Lax', '=1; Secure; SameSite=None', 'x=1; Secure; SameSite=None; Partitioned']) assert.equal(readCookie('https://a.b/', l), null, l);
 });
+test('links of the start page from the web site', () => {
+  const S = 'https://netsurferbrowser.com/', file = (...links: unknown[]) => JSON.stringify({ links }), urls = (...links: unknown[]) => readStartLinks(file(...links))?.map((l) => l.url) ?? null;
+  assert.deepEqual(readStartLinks(file(...BUILT_IN_LINKS)), BUILT_IN_LINKS); assert.deepEqual(readStartLinks(file({ en: 'News', url: S + 'news', more: 1 })), [{ en: 'News', el: 'News', url: S + 'news' }]);
+  for (const url of ['http://netsurferbrowser.com/', 'https://www.netsurferbrowser.com/', 'https://netsurferbrowser.com.evil.gr/', 'https://netsurferbrowser.com:444/', 'https://netsurferbrowser.com:443/', 'https://a@netsurferbrowser.com/', 'https://netsurferbrowser.com@evil.gr/', 'javascript:1', '/mail/', 'https://netsurferbrowser.com\\@evil.gr/', 5]) assert.equal(urls({ en: 'x', url }), null, String(url));
+  for (const en of ['', '  ', 'x'.repeat(41), 'a\u202eb', 'a\nb', 'a\u200bb', 5, null, undefined]) assert.deepEqual(urls({ en, url: S + 'a' }, { en: 'ok', url: S + 'b' }), [S + 'b'], String(en)); assert.equal(urls({ en: 'ok', el: '', url: S }), null);
+  assert.equal(urls(...Array.from({ length: 12 }, (_, i) => ({ en: 'x', url: S + i })))!.length, 8); assert.deepEqual(urls({ en: 'x', url: S + 'a' }, { en: 'y', url: S + 'a' }), [S + 'a']);
+  for (const t of ['', '{', 'null', '[]', '{"links":{}}', file(), file(null, 1), file(...BUILT_IN_LINKS).padEnd(16385)]) assert.equal(readStartLinks(t), null, t.slice(0, 20)); assert.ok(readStartLinks(file(...BUILT_IN_LINKS).padEnd(16384)));
+});
 test('hosts that need no https', () => { for (const h of ['localhost', '192.168.1.1', '169.254.1.1', '[fe80::1]', '[::1]', 'printer', 'nas.local', 'tv.home', '[fd12:3456::1]']) assert.ok(isNear(h), h); for (const h of ['a.gr', '8.8.8.8', 'local.gr', 'fd.gr', '[2001:db8::1]', '169.254.evil.gr']) assert.ok(!isNear(h), h); assert.ok(isPrivateIp('10.1.1.1') && isPrivateIp('fe80::1') && !isPrivateIp('8.8.8.8') && !isPrivateIp('2001:db8::1') && !isPrivateIp('fd.gr')); });
 test('the protections are on, also for settings from before them', () => { for (const s of [fixSettings({}, 'en'), fixSettings({ StrictTracking: false }, 'en')]) assert.ok(s.BlockAds && s.BlockOtherCookies && s.HttpsFirst && s.CleanLinks && s.PrivacyControl); });
 test('reasons of failures', () => { for (const [c, k] of [[-105, 'site'], [-106, 'offline'], [-118, 'timeout'], [-102, 'connect'], [-201, 'cert'], [-6, 'other']] as const) assert.equal(errorKind(c), k); });
 test('every page, in both languages and looks', () => {
   for (const code of ['en', 'el']) for (const theme of [BUILT_IN[1], BUILT_IN[9]]) {
     const lang = new Lang(code, read), h = new History(null); h.visit('https://q.gr/"><script>', '<img src=x onerror=1>');
-    const p = new Pages({ lang, settings: defaults(code), history: h, bookmarks: [bookmark('<b>', 'https://a.gr/')], links: [{ name: '<i>', url: 'https://b.gr/', tip: '' }], downloads: [{ id: 1, name: '<x>', path: '/x', url: '', state: 'progressing', got: 5, total: 10 }], theme, user: 'Leo', version: '4.3.3', chromium: '144', mac: false, info: { url: 'https://a.gr/', title: '<t>', security: 's', origin: 'https://a.gr', allowed: { Camera: true } }, original: () => '# x' });
+    const p = new Pages({ lang, settings: defaults(code), history: h, bookmarks: [bookmark('<b>', 'https://a.gr/')], links: [{ name: '<i>', url: 'https://b.gr/', tip: '' }], startLinks: [{ en: '<x>', el: '<x>', url: 'https://netsurferbrowser.com/?"<t>' }], downloads: [{ id: 1, name: '<x>', path: '/x', url: '', state: 'progressing', got: 5, total: 10 }], theme, user: 'Leo', version: '4.3.3', chromium: '144', mac: false, info: { url: 'https://a.gr/', title: '<t>', security: 's', origin: 'https://a.gr', allowed: { Camera: true } }, original: () => '# x' });
     for (const n of ['start', 'history', 'bookmarks', 'downloads', 'info', 'help', 'about', 'license', 'notices', 'releases']) { const html = p.render(INTERNAL + n)!; assert.ok(html, n); assert.ok(!/<script|<img src=x|<x>|<t>/.test(html), n); assert.ok(!/>(?:x\.|f0|mstb)\w|"(?:x\.|f0|mstb)\w/.test(html), `${n}: a text is missing`); }
     for (const e of ['other', 'internal', 'site', 'offline', 'connect', 'timeout', 'cert', 'crash'] as const) assert.ok(!/>x\./.test(p.errorPage('https://a.gr/', e)));
     assert.equal(p.render(INTERNAL + 'nothing'), null);

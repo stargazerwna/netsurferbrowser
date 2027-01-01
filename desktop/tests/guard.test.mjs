@@ -1,7 +1,7 @@
 // What protects people on the web, in the whole program: started like app.test.mjs. Invented sites are sent to small servers on this computer.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createSecure } from 'node:https';
 import { createServer as createRaw } from 'node:net';
@@ -18,7 +18,8 @@ let a, web, other, args, servers;
 const answer = (secure) => (q, r) => {
   const host = q.headers.host.split(':')[0], u = new URL(q.url, 'http://x'); seen.push({ secure, host, url: q.url, headers: q.headers });
   const page = (t, b = '') => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(`<!doctype html><title>${t}</title><link rel=icon href="data:,"><h1>${t}</h1>${b}`); };
-  if (host === 'loop.test' && secure) { r.writeHead(302, { location: 'http://loop.test/' }); r.end(); }
+  if (host === 'netsurferbrowser.com' && u.pathname === '/browser/start-links.json') { r.end(JSON.stringify({ links: [{ en: 'News & more', el: 'Νέα', url: 'https://netsurferbrowser.com/news/' }, { en: 'Other', url: 'https://evil.test/' }] })); }
+  else if (host === 'loop.test' && secure) { r.writeHead(302, { location: 'http://loop.test/' }); r.end(); }
   else if (u.pathname === '/putback') { if (u.search) page('putback'); else { r.writeHead(302, { location: '/putback?utm_source=x' }); r.end(); } }
   else if (u.pathname === '/frame') { r.setHeader('set-cookie', 'byheader=1; SameSite=None; Secure; Path=/'); page('frame', `<script>document.cookie = 'byscript=1; SameSite=None; Secure; Path=/'; window.found = document.cookie;</script>`); }
   else if (u.pathname === '/drive') page('drive', `<iframe src="https://doc.googleusercontent.com/first"></iframe><iframe src="https://shop.test/first"></iframe>`);
@@ -32,7 +33,7 @@ before(async () => {
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=test', '-keyout', join(home, 'k'), '-out', join(home, 'c')], { stdio: 'ignore' });
   servers = [createServer(answer(false)), createSecure({ key: readFileSync(join(home, 'k')), cert: readFileSync(join(home, 'c')) }, answer(true)), createRaw((s) => { sockets.add(s); s.on('error', () => {}); })];
   const [http, https, silent] = await Promise.all(servers.map(listen)); web = `http://127.0.0.1:${http}`; other = `http://localhost:${http}`;
-  args = ['--ignore-certificate-errors', `--host-resolver-rules=MAP port.test 127.0.0.1,MAP silent.test:443 127.0.0.1:${silent},MAP plain.test:443 127.0.0.1:39,MAP *.google.com:443 127.0.0.1:${https},MAP *.googleusercontent.com:443 127.0.0.1:${https},MAP *.test:443 127.0.0.1:${https},MAP *.lan:80 127.0.0.1:${http},MAP fritz.box ${near ?? '127.0.0.1'},MAP *.test:80 127.0.0.1:${http},MAP cdn.adskeeper.com 127.0.0.1:${http}`];
+  args = ['--ignore-certificate-errors', `--host-resolver-rules=MAP port.test 127.0.0.1,MAP silent.test:443 127.0.0.1:${silent},MAP plain.test:443 127.0.0.1:39,MAP netsurferbrowser.com:443 127.0.0.1:${https},MAP *.google.com:443 127.0.0.1:${https},MAP *.googleusercontent.com:443 127.0.0.1:${https},MAP *.test:443 127.0.0.1:${https},MAP *.lan:80 127.0.0.1:${http},MAP fritz.box ${near ?? '127.0.0.1'},MAP *.test:80 127.0.0.1:${http},MAP cdn.adskeeper.com 127.0.0.1:${http}`];
   a = await start({ env, args, port: 9345 });
 });
 after(async () => { await a?.stop(); for (const s of sockets) s.destroy(); for (const s of servers) { s.closeAllConnections?.(); s.close(); } rmSync(home, { recursive: true, force: true }); });
@@ -63,6 +64,11 @@ test('http becomes https, and without it NetSurfer asks', async () => {
 });
 test('a router opens without a question', { skip: !near && 'no network' }, async () => {
   const port = web.split(':')[2]; for (const h of [near, 'fritz.box']) { await open(`http://${h}:${port}/`, `plain ${h}`); assert.equal(await a.address(), `http://${h}:${port}/`); } await open('http://router.lan/', 'plain router.lan'); assert.ok(!seen.some((x) => x.secure && /^(router\.lan|fritz\.box)$/.test(x.host)));
+});
+test('the start page takes its links from the web site', async () => {
+  await until('they are read', () => existsSync(join(a.data, 'start-links.json')), 20000); assert.ok(!('cookie' in seen.find((x) => x.url === '/browser/start-links.json').headers));
+  await a.go('netsurfer:start'); const p = await a.find('netsurfer://app/start'), row = p.locator('.ours a'); await row.first().waitFor();
+  assert.deepEqual(await row.evaluateAll((l) => l.map((x) => [x.textContent, x.href])), [['News & more', 'https://netsurferbrowser.com/news/']]); await shot('start-links');
 });
 test('links lose their tracking codes and do not pass through trackers', async () => {
   await a.go(web + '/x?a=1&utm_source=n&fbclid=2#p'); await until('clean', async () => (await a.address()) === web + '/x?a=1#p'); assert.ok(!seen.some((x) => /fbclid/.test(x.url)));

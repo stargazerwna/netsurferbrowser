@@ -12,6 +12,7 @@ import { isSister, readCookie } from './core/sisters.ts';
 import { clean, skip } from './core/links.ts';
 import { CSP, type Download, type PageInfo, Pages, type SiteName } from './core/pages.ts';
 import { type Settings, fixSettings, newer } from './core/settings.ts';
+import { BUILT_IN_LINKS, LINKS_FILE, LINKS_LIMIT, type StartLink, readStartLinks } from './core/startlinks.ts';
 import { type Theme, findTheme } from './core/theme.ts';
 
 export const HERE = import.meta.dirname;
@@ -34,6 +35,7 @@ export class Store {
   lang: Lang;
   bookmarks: Bookmark[];
   links: Link[];
+  private startLinks: StartLink[];
   readonly history: History;
   readonly downloads: Download[] = [];
   private readonly items = new Map<number, Electron.DownloadItem>();
@@ -73,6 +75,7 @@ export class Store {
     this.lang = this.loadLang();
     this.bookmarks = readOr(this.path('bookmarks.csr'), (b) => parseBookmarks(decodeText(b)), null as Bookmark[] | null) ?? [
       bookmark('NetSurfer Browser', 'https://netsurferbrowser.com/', 1, 'NetSurfer Browser Official site'), bookmark('NetSurfer Bookmarks', 'https://bookmarks.netsurferbrowser.com/', 1, 'NetSurfer Bookmarks on the web')];
+    this.startLinks = readOr(this.path('start-links.json'), (b) => readStartLinks(b.toString()), null) ?? BUILT_IN_LINKS;
     this.links = readOr(this.path('links.csr'), (b) => parseLinks(decodeText(b)), null as Link[] | null) ?? [
       { name: 'NetSurfer', url: 'https://netsurferbrowser.com/', tip: 'NetSurfer Browser Official site' }, { name: 'Bookmarks', url: 'https://bookmarks.netsurferbrowser.com/', tip: 'NetSurfer Bookmarks on the web' },
       { name: 'Wikipedia', url: 'https://www.wikipedia.org/', tip: 'The free encyclopedia' }, { name: 'Translate', url: 'https://translate.google.com/', tip: 'Google Translate' }];
@@ -319,7 +322,7 @@ export class Store {
   // ---- NetSurfer's own pages ----
 
   pages(info: PageInfo | null = null) {
-    return new Pages({ lang: this.lang, settings: this.settings, history: this.history, bookmarks: this.bookmarks, links: this.links, downloads: this.downloads, theme: this.theme, user: this.user, version: app.getVersion(),
+    return new Pages({ lang: this.lang, settings: this.settings, history: this.history, bookmarks: this.bookmarks, links: this.links, downloads: this.downloads, startLinks: this.startLinks, theme: this.theme, user: this.user, version: app.getVersion(),
       chromium: process.versions.chrome.split('.')[0], mac: process.platform === 'darwin', info, original: (n) => read(n === 'notices.txt' ? 'licences.txt' : n) });
   }
   private serve(url: string): Response {
@@ -351,10 +354,20 @@ export class Store {
 
   // ---- New versions ----
 
+  /** Together with the daily look for a new version, so not at all without it. */
+  private async loadStartLinks() {
+    try {
+      const r = await net.fetch(LINKS_FILE, { cache: 'no-store', credentials: 'omit', redirect: 'error' }); if (!r.ok || !r.body) return;
+      const parts: Uint8Array[] = []; let size = 0;
+      for await (const p of r.body as unknown as AsyncIterable<Uint8Array>) { parts.push(p); if ((size += p.length) > LINKS_LIMIT * 4) return; }
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(parts)), links = readStartLinks(text);
+      if (links) { this.startLinks = links; writeSafe(this.path('start-links.json'), JSON.stringify({ links })); }
+    } catch { /* No connection, or no such file. The last ones stay. */ }
+  }
   async checkForUpdate(parent: Electron.BrowserWindow | null, asked: boolean, open: (url: string) => void) {
     const s = this.settings, l = this.lang;
     if (!asked && (!s.CheckForUpdates || Date.now() < s.NextUpdateCheck)) return;
-    let version = '';
+    let version = ''; if (s.CheckForUpdates) void this.loadStartLinks();
     try { const r = await net.fetch(UPDATE_FILE, { cache: 'no-store', credentials: 'omit' }); if (r.ok) version = String((await r.json()).version ?? ''); } catch { /* No connection. */ }
     s.NextUpdateCheck = Date.now() + 86400000; this.saveSettings();
     if (!/^\d+(\.\d+){1,3}$/.test(version)) { if (asked && parent) void dialog.showMessageBox(parent, { type: 'warning', message: l.plain('x.upd.failed') }); return; }
