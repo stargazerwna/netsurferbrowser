@@ -7,6 +7,7 @@ import { Lang } from '../src/core/lang.ts';
 import { Pages } from '../src/core/pages.ts';
 import { defaults, fixSession, fixSettings, newer } from '../src/core/settings.ts';
 import { BUILT_IN, contrast, fixTheme, parseRgb, readTheme, windowVars, writeTheme } from '../src/core/theme.ts';
+import { isSister, readCookie } from '../src/core/sisters.ts';
 import { clean, skip } from '../src/core/links.ts';
 import { blocks, thirdParty } from '../src/core/trackers.ts';
 import { errorKind } from '../src/core/errors.ts';
@@ -56,6 +57,11 @@ test('links without tracking', () => {
   const to = 'https://news.gr/a?b=1', e = encodeURIComponent(to);
   for (const u of ['https://www.google.com/url?sa=t&url=', 'https://www.google.com.gr/url?q=', 'https://l.facebook.com/l.php?h=x&u=', 'https://out.reddit.com/t3_x?url=', 'https://duckduckgo.com/l/?uddg=', `https://l.instagram.com/?u=${encodeURIComponent('https://www.youtube.com/redirect?q=')}`]) assert.equal(skip(u + (u.includes('%3Fq') ? encodeURIComponent(e) : e)), to, u);
   assert.equal(skip('https://www.bing.com/ck/a?u=a1' + Buffer.from(to).toString('base64url')), to); for (const u of ['https://www.google.com/url?q=javascript:1', 'https://a.gr/url?q=' + e, 'https://www.google.com/search?q=' + e, 'https://www.google.com/url?q=nonsense']) assert.equal(skip(u), u);
+});
+test('sites that belong together', () => {
+  for (const [p, u, yes] of [['https://drive.google.com/x', 'https://doc-0.googleusercontent.com/a', true], ['https://teams.microsoft.com/', 'https://login.microsoftonline.com/', true], ['https://news.gr/', 'https://doc-0.googleusercontent.com/a', false], ['https://notgoogle.com/', 'https://a.googleusercontent.com/', false], ['https://drive.google.com/', 'https://ads.doubleclick.net/', false], ['http://drive.google.com/', 'https://a.googleusercontent.com/', false]] as const) assert.equal(isSister(p, u), yes, p + u);
+  assert.deepEqual(readCookie('https://a.b/', 'x=1=2; Max-Age=60; Path=/p; Secure; HttpOnly; SameSite=None', 1000), { url: 'https://a.b/', name: 'x', value: '1=2', path: '/p', secure: true, httpOnly: true, sameSite: 'no_restriction', expirationDate: 61 });
+  for (const l of ['x=1', 'x=1; Secure', 'x=1; Secure; SameSite=Lax', '=1; Secure; SameSite=None', 'x=1; Secure; SameSite=None; Partitioned']) assert.equal(readCookie('https://a.b/', l), null, l);
 });
 test('hosts that need no https', () => { for (const h of ['localhost', '192.168.1.1', '169.254.1.1', '[fe80::1]', '[::1]', 'printer', 'nas.local', 'tv.home', '[fd12:3456::1]']) assert.ok(isNear(h), h); for (const h of ['a.gr', '8.8.8.8', 'local.gr', 'fd.gr', '[2001:db8::1]', '169.254.evil.gr']) assert.ok(!isNear(h), h); assert.ok(isPrivateIp('10.1.1.1') && isPrivateIp('fe80::1') && !isPrivateIp('8.8.8.8') && !isPrivateIp('2001:db8::1') && !isPrivateIp('fd.gr')); });
 test('the protections are on, also for settings from before them', () => { for (const s of [fixSettings({}, 'en'), fixSettings({ StrictTracking: false }, 'en')]) assert.ok(s.BlockAds && s.BlockOtherCookies && s.HttpsFirst && s.CleanLinks && s.PrivacyControl); });

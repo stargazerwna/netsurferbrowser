@@ -21,6 +21,8 @@ const answer = (secure) => (q, r) => {
   if (host === 'loop.test' && secure) { r.writeHead(302, { location: 'http://loop.test/' }); r.end(); }
   else if (u.pathname === '/putback') { if (u.search) page('putback'); else { r.writeHead(302, { location: '/putback?utm_source=x' }); r.end(); } }
   else if (u.pathname === '/frame') { r.setHeader('set-cookie', 'byheader=1; SameSite=None; Secure; Path=/'); page('frame', `<script>document.cookie = 'byscript=1; SameSite=None; Secure; Path=/'; window.found = document.cookie;</script>`); }
+  else if (u.pathname === '/drive') page('drive', `<iframe src="https://doc.googleusercontent.com/first"></iframe><iframe src="https://shop.test/first"></iframe>`);
+  else if (u.pathname === '/first') { r.writeHead(302, { location: '/second', 'set-cookie': 'pass=1; SameSite=None; Secure; Path=/' }); r.end(); }
   else if (u.pathname === '/framed') page('framed', `<iframe src="${other}/frame"></iframe>`);
   else if (u.pathname === '/ads') page('ads', `<p>News</p><div class="ad-banner-300">Buy!</div><img src="http://cdn.adskeeper.com/a.png"><img src="${other}/picture.png"><script>setTimeout(() => { const e = document.createElement('div'); e.className = 'ad-banner-250x600'; e.textContent = 'Late'; document.body.append(e); }, 300)</script>`);
   else page(`${secure ? 'secure' : 'plain'} ${host}`);
@@ -30,7 +32,7 @@ before(async () => {
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=test', '-keyout', join(home, 'k'), '-out', join(home, 'c')], { stdio: 'ignore' });
   servers = [createServer(answer(false)), createSecure({ key: readFileSync(join(home, 'k')), cert: readFileSync(join(home, 'c')) }, answer(true)), createRaw((s) => { sockets.add(s); s.on('error', () => {}); })];
   const [http, https, silent] = await Promise.all(servers.map(listen)); web = `http://127.0.0.1:${http}`; other = `http://localhost:${http}`;
-  args = ['--ignore-certificate-errors', `--host-resolver-rules=MAP port.test 127.0.0.1,MAP silent.test:443 127.0.0.1:${silent},MAP plain.test:443 127.0.0.1:39,MAP *.test:443 127.0.0.1:${https},MAP *.lan:80 127.0.0.1:${http},MAP fritz.box ${near ?? '127.0.0.1'},MAP *.test:80 127.0.0.1:${http},MAP cdn.adskeeper.com 127.0.0.1:${http}`];
+  args = ['--ignore-certificate-errors', `--host-resolver-rules=MAP port.test 127.0.0.1,MAP silent.test:443 127.0.0.1:${silent},MAP plain.test:443 127.0.0.1:39,MAP *.google.com:443 127.0.0.1:${https},MAP *.googleusercontent.com:443 127.0.0.1:${https},MAP *.test:443 127.0.0.1:${https},MAP *.lan:80 127.0.0.1:${http},MAP fritz.box ${near ?? '127.0.0.1'},MAP *.test:80 127.0.0.1:${http},MAP cdn.adskeeper.com 127.0.0.1:${http}`];
   a = await start({ env, args, port: 9345 });
 });
 after(async () => { await a?.stop(); for (const s of sockets) s.destroy(); for (const s of servers) { s.closeAllConnections?.(); s.close(); } rmSync(home, { recursive: true, force: true }); });
@@ -76,6 +78,9 @@ test('Global Privacy Control', async () => {
 });
 test('cookies of other sites', async () => {
   const on = await framed(); assert.deepEqual(on, { script: '', sent: '' });
+  const passed = async (top) => { seen.length = 0; await open(top, 'drive'); await until('both frames', () => seen.filter((x) => x.url === '/second').length === 2); return Object.fromEntries(seen.filter((x) => x.url === '/second').map((x) => [x.host, x.headers.cookie ?? ''])); };
+  assert.deepEqual(await passed('https://news.test/drive'), { 'doc.googleusercontent.com': '', 'shop.test': '' }); assert.deepEqual(await passed('https://drive.google.com/drive'), { 'doc.googleusercontent.com': 'pass=1', 'shop.test': '' }, 'a download from Google Drive');
+  assert.deepEqual(await passed('https://news.test/drive'), { 'doc.googleusercontent.com': '', 'shop.test': '' });
   await a.stop(); const file = join(a.data, 'settings.json'), s = JSON.parse(readFileSync(file, 'utf8')); assert.equal(s.BlockOtherCookies, true); writeFileSync(file, JSON.stringify({ ...s, BlockOtherCookies: false }));
   a = await start({ env, args, data: a.data, port: 9345 }); const off = await framed(); assert.match(off.script, /byscript/); assert.match(off.sent, /byheader/); // Without the setting they are there, so the test can see them.
 });

@@ -8,6 +8,7 @@ import { Blocker } from './blocker.ts';
 import { isInternal, isNear, isNic, isPrivateIp, isWeb, originOf, parse } from './core/address.ts';
 import { type Bookmark, History, type Link, bookmark, decodeText, parseBookmarks, parseLinks, readOr, writeBookmarks, writeLinks, writeSafe } from './core/files.ts';
 import { Lang } from './core/lang.ts';
+import { isSister, readCookie } from './core/sisters.ts';
 import { clean, skip } from './core/links.ts';
 import { CSP, type Download, type PageInfo, Pages, type SiteName } from './core/pages.ts';
 import { type Settings, fixSettings, newer } from './core/settings.ts';
@@ -222,7 +223,22 @@ export class Store {
       if (cancel && coming) coming.count++; else if (cancel && d.webContents) this.stopped(d.webContents);
       done({ cancel });
     });
-    ses.webRequest.onBeforeSendHeaders((d, done) => done({ requestHeaders: this.settings.PrivacyControl && isWeb(d.url) ? { ...d.requestHeaders, 'Sec-GPC': '1' } : d.requestHeaders }));
+    // Chromium has no exceptions for the cookies that it blocks, so those of a sister site are added and kept here.
+    const sister = (d: { url: string; webContentsId?: number; webContents?: WebContents; resourceType: string }) => app.commandLine.hasSwitch('test-third-party-cookie-phaseout') && d.resourceType !== 'mainFrame' && d.webContents !== undefined
+      && isSister(this.coming.get(d.webContents.id)?.url ?? d.webContents.getURL(), d.url);
+    ses.webRequest.onBeforeSendHeaders((d, done) => {
+      const requestHeaders = this.settings.PrivacyControl && isWeb(d.url) ? { ...d.requestHeaders, 'Sec-GPC': '1' } : d.requestHeaders;
+      if (!sister(d)) { done({ requestHeaders }); return; }
+      ses.cookies.get({ url: d.url }).catch(() => []).then((all) => {
+        const mine = all.filter((c) => c.secure && c.sameSite === 'no_restriction').map((c) => `${c.name}=${c.value}`).join('; ');
+        done({ requestHeaders: mine ? { ...requestHeaders, Cookie: mine } : requestHeaders });
+      });
+    });
+    ses.webRequest.onHeadersReceived((d, done) => {
+      const lines = sister(d) ? Object.entries(d.responseHeaders ?? {}).filter(([k]) => k.toLowerCase() === 'set-cookie').flatMap(([, v]) => v) : [];
+      if (!lines.length) { done({}); return; }
+      void Promise.all(lines.map((l) => { const c = readCookie(d.url, l); return c && ses.cookies.set(c).catch(() => {}); })).then(() => done({}));
+    });
     this.signal(ses);
     ses.webRequest.onCompleted((d) => { this.mains.delete(d.id); });
     ses.webRequest.onErrorOccurred((d) => { this.mains.delete(d.id); });
